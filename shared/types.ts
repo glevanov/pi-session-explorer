@@ -7,7 +7,7 @@ export interface FolderInfo {
 }
 
 export interface SessionSummary {
-  /** Path relative to the sessions root, used as the session id in the UI. */
+  /** Path relative to the sessions root. */
   file: string;
   id: string;
   name?: string;
@@ -15,9 +15,8 @@ export interface SessionSummary {
   created: number;
   modified: number;
   size: number;
-  /** Cost of this session's own model calls. */
   cost: number;
-  /** Cost reported by tools for nested model work (e.g. subagents). */
+  /** Model costs reported by tools, not included in `cost`. */
   nestedCost: number;
   models: string[];
   userMessages: number;

@@ -1,33 +1,30 @@
-/*
- * Colors follow Catppuccin (https://catppuccin.com/palette, MIT):
- * Latte for light, Mocha for dark, Mauve as the accent.
- */
+/* Catppuccin Latte and Mocha (https://catppuccin.com/palette, MIT). */
 :root {
   color-scheme: light dark;
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-  --bg: #eff1f5; /* base */
-  --bg-pane: #eff1f5; /* base */
-  --bg-sidebar: #e6e9ef; /* mantle */
-  --bg-hover: rgb(124 127 147 / 0.12); /* overlay2 */
-  --bg-active: rgb(136 57 239 / 0.1); /* mauve */
-  --bg-elev: #f7f8fa; /* between base and white, for cards */
-  --bg-code: #e6e9ef; /* mantle */
-  --bg-user: rgb(136 57 239 / 0.07); /* mauve */
-  --border: #ccd0da; /* surface0 */
-  --border-strong: #acb0be; /* surface2 */
-  --text: #4c4f69; /* text */
-  --text-2: #5c5f77; /* subtext1 */
-  --text-3: #7c7f93; /* overlay2 */
-  --accent: #8839ef; /* mauve */
-  --accent-2: #ea76cb; /* pink */
-  --accent-text: #8839ef; /* mauve */
-  --on-accent: #eff1f5; /* base */
-  --focus: #7287fd; /* lavender */
-  --warn: #df8e1d; /* yellow */
+  --bg: #eff1f5;
+  --bg-pane: #eff1f5;
+  --bg-sidebar: #e6e9ef;
+  --bg-hover: rgb(124 127 147 / 0.12);
+  --bg-active: rgb(136 57 239 / 0.1);
+  --bg-elev: #f7f8fa;
+  --bg-code: #e6e9ef;
+  --bg-user: rgb(136 57 239 / 0.07);
+  --border: #ccd0da;
+  --border-strong: #acb0be;
+  --text: #4c4f69;
+  --text-2: #5c5f77;
+  --text-3: #7c7f93;
+  --accent: #8839ef;
+  --accent-2: #ea76cb;
+  --accent-text: #8839ef;
+  --on-accent: #eff1f5;
+  --focus: #7287fd;
+  --warn: #df8e1d;
   --warn-bg: rgb(223 142 29 / 0.1);
-  --danger: #d20f39; /* red */
+  --danger: #d20f39;
   --danger-bg: rgb(210 15 57 / 0.08);
   --shadow: 0 1px 2px rgb(76 79 105 / 0.08), 0 4px 16px rgb(76 79 105 / 0.06);
   --radius: 10px;
@@ -35,27 +32,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1e1e2e; /* base */
-    --bg-pane: #1e1e2e; /* base */
-    --bg-sidebar: #181825; /* mantle */
-    --bg-hover: rgb(147 153 178 / 0.1); /* overlay2 */
-    --bg-active: rgb(203 166 247 / 0.14); /* mauve */
-    --bg-elev: #232334; /* between base and surface0, for cards */
-    --bg-code: #181825; /* mantle */
-    --bg-user: rgb(203 166 247 / 0.1); /* mauve */
-    --border: #313244; /* surface0 */
-    --border-strong: #45475a; /* surface1 */
-    --text: #cdd6f4; /* text */
-    --text-2: #bac2de; /* subtext1 */
-    --text-3: #9399b2; /* overlay2 */
-    --accent: #cba6f7; /* mauve */
-    --accent-2: #f5c2e7; /* pink */
-    --accent-text: #cba6f7; /* mauve */
-    --on-accent: #1e1e2e; /* base */
-    --focus: #b4befe; /* lavender */
-    --warn: #f9e2af; /* yellow */
+    --bg: #1e1e2e;
+    --bg-pane: #1e1e2e;
+    --bg-sidebar: #181825;
+    --bg-hover: rgb(147 153 178 / 0.1);
+    --bg-active: rgb(203 166 247 / 0.14);
+    --bg-elev: #232334;
+    --bg-code: #181825;
+    --bg-user: rgb(203 166 247 / 0.1);
+    --border: #313244;
+    --border-strong: #45475a;
+    --text: #cdd6f4;
+    --text-2: #bac2de;
+    --text-3: #9399b2;
+    --accent: #cba6f7;
+    --accent-2: #f5c2e7;
+    --accent-text: #cba6f7;
+    --on-accent: #1e1e2e;
+    --focus: #b4befe;
+    --warn: #f9e2af;
     --warn-bg: rgb(249 226 175 / 0.08);
-    --danger: #f38ba8; /* red */
+    --danger: #f38ba8;
     --danger-bg: rgb(243 139 168 / 0.1);
     --shadow: 0 1px 2px rgb(17 17 27 / 0.4), 0 8px 24px rgb(17 17 27 / 0.3);
   }
@@ -100,7 +97,6 @@ input {
   background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-/* scrollbars */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -127,8 +123,6 @@ input {
   flex: none;
 }
 
-/* ---------- layout ---------- */
-
 .app {
   display: grid;
   grid-template-columns: 248px 360px minmax(0, 1fr);
@@ -152,8 +146,6 @@ input {
   background: var(--bg);
   border-right: 0;
 }
-
-/* ---------- brand ---------- */
 
 .brand {
   display: flex;
@@ -216,8 +208,6 @@ input {
   transform: rotate(90deg);
   transition: transform 0.2s;
 }
-
-/* ---------- folder list ---------- */
 
 .folder-list {
   overflow-y: auto;
@@ -297,8 +287,6 @@ input {
   white-space: nowrap;
 }
 
-/* ---------- search & toggles ---------- */
-
 .search {
   display: flex;
   align-items: center;
@@ -372,8 +360,6 @@ input {
   background: var(--on-accent);
   transform: translateX(12px);
 }
-
-/* ---------- session list ---------- */
 
 .list-header {
   padding: 18px 16px 12px;
@@ -483,8 +469,6 @@ input {
   background: var(--bg-active);
 }
 
-/* ---------- empty / loading ---------- */
-
 .empty-state {
   height: 100%;
   display: grid;
@@ -538,8 +522,6 @@ kbd {
     transform: rotate(360deg);
   }
 }
-
-/* ---------- conversation ---------- */
 
 .conversation-wrap {
   height: 100%;
@@ -928,8 +910,6 @@ kbd {
   margin-top: 8px;
 }
 
-/* ---------- markdown ---------- */
-
 .prose {
   font-size: 14.5px;
   line-height: 1.65;
@@ -1049,8 +1029,6 @@ kbd {
 .msg.user .prose pre {
   background: color-mix(in srgb, var(--bg-pane) 60%, transparent);
 }
-
-/* ---------- responsive ---------- */
 
 @media (max-width: 1100px) {
   .app {

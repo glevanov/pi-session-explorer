@@ -12,7 +12,6 @@ import type {
   ToolCallInfo,
 } from "../shared/types.ts";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type Entry = Record<string, any>;
 
 export const SESSIONS_ROOT = path.resolve(
@@ -21,8 +20,6 @@ export const SESSIONS_ROOT = path.resolve(
 );
 
 const SKIP_DIRS = new Set(["subagent-artifacts"]);
-
-// ---------- helpers ----------
 
 function resolveInRoot(rel: string): string {
   const abs = path.resolve(SESSIONS_ROOT, rel);
@@ -37,7 +34,7 @@ function parseLines(text: string): Entry[] {
     try {
       out.push(JSON.parse(line));
     } catch {
-      // ignore partial/corrupt lines (e.g. a session currently being written)
+      // An active session can end with a partially written line.
     }
   }
   return out;
@@ -84,8 +81,6 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   );
   return out;
 }
-
-// ---------- folders ----------
 
 async function listSessionFiles(folderAbs: string): Promise<string[]> {
   const out: string[] = [];
@@ -146,8 +141,6 @@ export async function listFolders(): Promise<FolderInfo[]> {
   );
   return folders.filter((f): f is FolderInfo => !!f).sort((a, b) => b.lastModified - a.lastModified);
 }
-
-// ---------- summaries ----------
 
 const summaryCache = new Map<string, { key: string; summary: SessionSummary }>();
 
@@ -240,8 +233,6 @@ export async function listSessions(folderId: string): Promise<SessionSummary[]> 
     .map((s) => (s.parentSession && !known.has(s.parentSession) ? { ...s, parentSession: undefined } : s))
     .sort((a, b) => b.modified - a.modified);
 }
-
-// ---------- detail ----------
 
 function summarizeArgs(args: any): string {
   if (!args || typeof args !== "object") return "";

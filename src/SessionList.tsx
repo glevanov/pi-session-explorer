@@ -23,16 +23,14 @@ export function SessionList(props: Props) {
     return m;
   });
 
-  // A selected subagent run stays visible even when subagents are hidden. Only depends on the
-  // selection when that matters, so selecting an ordinary session doesn't re-filter the list.
+  // Keep the selected subagent visible without re-filtering on ordinary selection changes.
   const pinned = createMemo(() => {
     if (showSubagents()) return undefined;
     const sel = props.selected;
     return props.sessions.find((s) => s.file === sel)?.isSubagent ? sel : undefined;
   });
 
-  // Per-file selection map: a selection change only touches the two rows that flip,
-  // instead of every row comparing itself against the selected id.
+  // Only the old and new selected rows need to update.
   const isSelected = createProjection<Record<string, boolean>>((draft) => {
     for (const k of Object.keys(draft)) delete draft[k];
     if (props.selected) draft[props.selected] = true;
@@ -48,7 +46,6 @@ export function SessionList(props: Props) {
     );
   });
 
-  /** Rows with a day heading on the first session of each day. */
   const rows = createMemo(() => {
     let last = "";
     return shown().map((s) => {
@@ -59,7 +56,6 @@ export function SessionList(props: Props) {
     });
   });
 
-  // Clear the search when switching folders.
   createEffect(
     () => props.folder?.id,
     () => {
@@ -68,7 +64,6 @@ export function SessionList(props: Props) {
     { defer: true },
   );
 
-  // Keep the selected session in view.
   createEffect(
     () => ({ selected: props.selected, count: shown().length }),
     () => {
@@ -76,7 +71,6 @@ export function SessionList(props: Props) {
     },
   );
 
-  // Keyboard navigation through the visible list.
   onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;

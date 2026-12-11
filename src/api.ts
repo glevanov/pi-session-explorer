@@ -19,11 +19,7 @@ export interface Loadable<T> {
   loading: boolean;
 }
 
-/**
- * Fetches whenever `key` or `version` changes and keeps showing the previous data while loading.
- * Deliberately not an async memo: async memos hold the whole UI frame until they resolve,
- * whereas we want the selection to move instantly and the old content to stay up with a spinner.
- */
+// An async memo would delay the selection update until the fetch resolves.
 export function createFetch<T>(
   key: Accessor<string | undefined>,
   load: (key: string) => Promise<T>,

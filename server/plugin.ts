@@ -24,7 +24,6 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: Next) {
   }
 }
 
-/** Serves the read-only session API from the Vite dev/preview server. */
 export function sessionsApi(): Plugin {
   return {
     name: "pi-sessions-api",

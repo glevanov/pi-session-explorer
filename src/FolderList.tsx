@@ -16,7 +16,6 @@ export function FolderList(props: { folders: FolderInfo[]; selected?: string; on
       <nav class="folder-list">
         <For each={shown()} keyed={(f) => f.id}>
           {(f) => {
-            // Keyed by id: `f` is an accessor, so derive display parts in memos.
             const name = createMemo(() => f().label.split("/").pop() || f().label);
             const parent = createMemo(() => f().label.split("/").slice(0, -1).join("/") || (f().label === "~" ? "home" : "/"));
             return (

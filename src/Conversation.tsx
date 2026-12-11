@@ -239,7 +239,6 @@ function AssistantMessage(props: { item: Assistant; showTools: boolean }) {
     <div class="msg assistant">
       <div class="avatar">π</div>
       <div class="assistant-body">
-        {/* Blocks have no ids; key by position. */}
         <For each={groups()} keyed={false}>
           {(g) => (
             <Show
@@ -271,7 +270,6 @@ function AssistantMessage(props: { item: Assistant; showTools: boolean }) {
   );
 }
 
-/** Collapse runs of minor notes (extension messages, model switches) into groups. */
 function groupItems(items: Item[]): (Item | Note[])[] {
   const out: (Item | Note[])[] = [];
   for (const item of items) {
@@ -284,7 +282,6 @@ function groupItems(items: Item[]): (Item | Note[])[] {
   return out;
 }
 
-/** When tools are hidden, merge consecutive tool groups (they'd otherwise be split by nothing). */
 function groupBlocks(blocks: Block[], showTools: boolean): Block[] {
   if (showTools) return blocks;
   const out: Block[] = [];
