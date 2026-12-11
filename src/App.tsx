@@ -42,10 +42,12 @@ export function App() {
   const sessions = createFetch(folder, api.sessions, version);
   const session = createFetch(() => route().session, api.session, version);
   const currentFolder = createMemo(() => folders().data?.folders.find((f) => f.id === folder()));
-  const sessionsForFolder = createMemo(() => (sessions().key === folder() ? (sessions().data ?? []) : []));
-  const sessionsLoading = createMemo(
-    () => folders().loading || sessions().loading || (!!folder() && sessions().key !== folder() && !sessions().error),
+  const loadedFolder = createMemo(() => folders().data?.folders.find((f) => f.id === sessions().key));
+  const sessionsSwitching = createMemo(
+    () => folders().loading || (!!folder() && sessions().key !== folder() && !sessions().error),
   );
+  const sessionsLoading = createMemo(() => sessionsSwitching() || sessions().loading);
+  const sessionsForFolder = createMemo(() => (sessions().key === folder() ? (sessions().data ?? []) : []));
 
   return (
     <div class={styles.app}>
@@ -70,8 +72,10 @@ export function App() {
       <section class={[styles.pane, styles.sessionsPane]}>
         <SessionList
           folder={currentFolder()}
-          sessions={sessionsForFolder()}
+          loadedFolder={loadedFolder()}
+          sessions={sessions().data ?? []}
           loading={sessionsLoading()}
+          switching={sessionsSwitching()}
           selected={route().session}
           onSelect={selectSession}
         />

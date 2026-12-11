@@ -5,12 +5,15 @@ import styles from "./SessionList.module.css";
 import shared from "./Shared.module.css";
 
 const PAGE_SIZE = 100;
+const SKELETON_DELAY_MS = 150;
 const SKELETON_WIDTHS = [82, 68, 90, 74, 62, 86, 70, 78, 65, 84];
 
 interface Props {
   folder?: FolderInfo;
+  loadedFolder?: FolderInfo;
   sessions: SessionSummary[];
   loading: boolean;
+  switching: boolean;
   selected?: string;
   onSelect: (file: string) => void;
 }
@@ -19,9 +22,26 @@ export function SessionList(props: Props) {
   const [query, setQuery] = createSignal("");
   const [showSubagents, setShowSubagents] = createSignal(false);
   const [limit, setLimit] = createSignal(PAGE_SIZE);
+  const [delayedLoading, setDelayedLoading] = createSignal(false);
   let listEl!: HTMLDivElement;
 
-  const showSkeleton = createMemo(() => props.loading && props.sessions.length === 0);
+  createEffect(
+    () => props.loading,
+    (loading) => {
+      if (!loading) {
+        setDelayedLoading(false);
+        return;
+      }
+      const id = setTimeout(() => setDelayedLoading(true), SKELETON_DELAY_MS);
+      return () => clearTimeout(id);
+    },
+  );
+
+  const showSkeleton = createMemo(() => delayedLoading() && (props.switching || !props.loadedFolder));
+  const holdEmpty = createMemo(() => props.loading && !props.loadedFolder && !delayedLoading());
+  const displayFolder = createMemo(() =>
+    props.switching && !showSkeleton() && props.loadedFolder ? props.loadedFolder : props.folder,
+  );
   const subagentCount = createMemo(() => props.sessions.filter((s) => s.isSubagent).length);
   const totalCost = createMemo(() => props.sessions.reduce((sum, s) => sum + s.cost, 0));
 
@@ -55,7 +75,7 @@ export function SessionList(props: Props) {
   });
 
   createEffect(
-    () => props.folder?.id,
+    () => props.loadedFolder?.id,
     () => {
       setQuery("");
       listEl.scrollTop = 0;
@@ -64,7 +84,7 @@ export function SessionList(props: Props) {
   );
 
   createEffect(
-    () => ({ folder: props.folder?.id, query: query(), subagents: showSubagents() }),
+    () => ({ folder: props.loadedFolder?.id, query: query(), subagents: showSubagents() }),
     () => {
       setLimit(PAGE_SIZE);
     },
@@ -113,14 +133,16 @@ export function SessionList(props: Props) {
     <>
       <header class={styles.listHeader}>
         <div class={styles.listTitle}>
-          <h2 title={props.folder?.path}>{props.folder?.label.split("/").pop() ?? "…"}</h2>
+          <h2 title={displayFolder()?.path}>{displayFolder()?.label.split("/").pop() ?? "…"}</h2>
         </div>
         <div class={styles.listSub}>
           <Show
             when={!showSkeleton()}
             fallback={<span class={[styles.skelBar, styles.skelSub]} aria-label="Loading sessions" />}
           >
-            {props.sessions.length - subagentCount()} sessions · {formatCost(totalCost())} total
+            <Show when={!holdEmpty()} fallback={"\u00a0"}>
+              {props.sessions.length - subagentCount()} sessions · {formatCost(totalCost())} total
+            </Show>
           </Show>
         </div>
         <div class={shared.search}>
@@ -130,7 +152,7 @@ export function SessionList(props: Props) {
           </svg>
           <input placeholder="Search sessions" value={query()} onInput={(e) => setQuery(e.currentTarget.value)} />
         </div>
-        <Show when={subagentCount() > 0}>
+        <Show when={!showSkeleton() && subagentCount() > 0}>
           <label class={[shared.toggle, styles.filterToggle]}>
             <input
               type="checkbox"
@@ -144,7 +166,7 @@ export function SessionList(props: Props) {
       </header>
 
       <div
-        class={[styles.sessionList, { [styles.isRefreshing]: props.loading && props.sessions.length > 0 }]}
+        class={[styles.sessionList, { [styles.isRefreshing]: delayedLoading() && !props.switching }]}
         ref={listEl}
         onScroll={onScroll}
       >
