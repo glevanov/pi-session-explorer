@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createProjection, createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { FolderInfo, SessionSummary } from "../shared/types.ts";
 import { dayBucket, formatCost, formatRelative } from "./format.ts";
 
@@ -29,12 +29,6 @@ export function SessionList(props: Props) {
     const sel = props.selected;
     return props.sessions.find((s) => s.file === sel)?.isSubagent ? sel : undefined;
   });
-
-  // Only the old and new selected rows need to update.
-  const isSelected = createProjection<Record<string, boolean>>((draft) => {
-    for (const k of Object.keys(draft)) delete draft[k];
-    if (props.selected) draft[props.selected] = true;
-  }, {});
 
   const shown = createMemo(() => {
     const q = query().trim().toLowerCase();
@@ -130,7 +124,7 @@ export function SessionList(props: Props) {
                 <div class="bucket">{row().heading}</div>
               </Show>
               <button
-                class={["session", { active: !!isSelected[row().s.file], subagent: row().s.isSubagent }]}
+                class={["session", { active: row().s.file === props.selected, subagent: row().s.isSubagent }]}
                 onClick={() => props.onSelect(row().s.file)}
               >
                 <div class="session-title">
