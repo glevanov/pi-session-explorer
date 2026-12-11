@@ -1,6 +1,3 @@
-@import "@catppuccin/highlightjs/css/catppuccin-latte.css" layer(hljs-light);
-@import "@catppuccin/highlightjs/css/catppuccin-mocha.css" layer(hljs-dark) (prefers-color-scheme: dark);
-
 /*
  * Colors follow Catppuccin (https://catppuccin.com/palette, MIT):
  * Latte for light, Mocha for dark, Mauve as the accent.
@@ -1015,10 +1012,6 @@ kbd {
   border: 0;
   background: none;
   font-size: 12.5px;
-}
-.prose pre code.hljs {
-  background: none;
-  padding: 0;
 }
 .prose blockquote {
   padding-left: 14px;
