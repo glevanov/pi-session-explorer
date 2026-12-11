@@ -30,8 +30,5 @@ export function sessionsApi(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => void handle(req, res, next));
     },
-    configurePreviewServer(server) {
-      server.middlewares.use((req, res, next) => void handle(req, res, next));
-    },
   };
 }

@@ -9,7 +9,6 @@ export interface FolderInfo {
 export interface SessionSummary {
   /** Path relative to the sessions root. */
   file: string;
-  id: string;
   name?: string;
   title: string;
   created: number;

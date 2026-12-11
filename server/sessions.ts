@@ -188,7 +188,6 @@ function summarize(rel: string, entries: Entry[], stat: { mtimeMs: number; size:
 
   return {
     file: rel,
-    id: header.id ?? path.basename(rel, ".jsonl"),
     name,
     title,
     created: ts(header) || stat.mtimeMs,
