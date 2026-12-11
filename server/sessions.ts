@@ -21,6 +21,14 @@ export const SESSIONS_ROOT = path.resolve(
 );
 
 const SKIP_DIRS = new Set(["subagent-artifacts"]);
+const CACHE_VERSION = 1;
+const CACHE_FILE = path.join(
+  process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
+  "pi-session-explorer",
+  "summaries.json",
+);
+const IGNORED_SUMMARY_TYPES = new Set(["model_change", "thinking_level_change", "custom", "custom_message", "context_edit"]);
+const IGNORED_SUMMARY_ROLES = new Set(["system", "bashExecution", "custom"]);
 
 function resolveInRoot(rel: string): string {
   const abs = path.resolve(SESSIONS_ROOT, rel);
@@ -37,6 +45,50 @@ function parseLines(text: string): Entry[] {
     } catch {
       // An active session can end with a partially written line.
     }
+  }
+  return out;
+}
+
+function shouldParseForSummary(line: string): boolean {
+  if (!line.startsWith('{"type":"')) return true;
+  const typeEnd = line.indexOf('"', 9);
+  if (typeEnd === -1) return true;
+  const type = line.slice(9, typeEnd);
+  if (IGNORED_SUMMARY_TYPES.has(type)) return false;
+  if (type === "compaction" || type === "branch_summary") return line.includes('"usage"');
+  if (type === "message") {
+    const marker = '"message":{"role":"';
+    const roleStart = line.indexOf(marker, typeEnd);
+    if (roleStart !== -1 && roleStart < 200) {
+      const valStart = roleStart + marker.length;
+      const valEnd = line.indexOf('"', valStart);
+      if (valEnd !== -1) {
+        const role = line.slice(valStart, valEnd);
+        if (role === "toolResult") return line.includes('"usage"');
+        if (IGNORED_SUMMARY_ROLES.has(role)) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function parseSummaryLines(text: string): Entry[] {
+  const out: Entry[] = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = text.indexOf("\n", start);
+    if (end === -1) end = text.length;
+    if (end > start) {
+      const line = text.slice(start, end);
+      if (shouldParseForSummary(line)) {
+        try {
+          out.push(JSON.parse(line));
+        } catch {
+          // An active session can end with a partially written line.
+        }
+      }
+    }
+    start = end + 1;
   }
   return out;
 }
@@ -88,14 +140,16 @@ async function listSessionFiles(folderAbs: string): Promise<string[]> {
     } catch {
       return;
     }
+    const subdirs: Promise<void>[] = [];
     for (const e of entries) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) {
-        if (depth < 4 && !SKIP_DIRS.has(e.name)) await walk(p, depth + 1);
+        if (depth < 4 && !SKIP_DIRS.has(e.name)) subdirs.push(walk(p, depth + 1));
       } else if (e.isFile() && e.name.endsWith(".jsonl")) {
         out.push(p);
       }
     }
+    if (subdirs.length > 0) await Promise.all(subdirs);
   }
   await walk(folderAbs, 0);
   return out;
@@ -139,7 +193,51 @@ export async function listFolders(): Promise<FolderInfo[]> {
   return folders.filter((f): f is FolderInfo => !!f).sort((a, b) => b.lastModified - a.lastModified);
 }
 
-const summaryCache = new Map<string, { key: string; summary: SessionSummary }>();
+interface CachedSummary {
+  key: string;
+  summary: SessionSummary;
+}
+
+const summaryCache = new Map<string, CachedSummary>();
+let cacheLoadPromise: Promise<void> | undefined;
+let cacheSaveChain: Promise<void> = Promise.resolve();
+let saveSeq = 0;
+
+function loadCache(): Promise<void> {
+  if (!cacheLoadPromise) {
+    cacheLoadPromise = (async () => {
+      try {
+        const parsed = JSON.parse(await fs.readFile(CACHE_FILE, "utf8"));
+        if (parsed?.version !== CACHE_VERSION || parsed?.root !== SESSIONS_ROOT || !parsed?.entries) return;
+        for (const [abs, entry] of Object.entries<CachedSummary>(parsed.entries)) {
+          if (entry && typeof entry.key === "string" && entry.summary) summaryCache.set(abs, entry);
+        }
+      } catch {
+        // Missing or unreadable cache; start empty.
+      }
+    })();
+  }
+  return cacheLoadPromise;
+}
+
+function saveCache(): Promise<void> {
+  cacheSaveChain = cacheSaveChain.then(async () => {
+    const tmp = `${CACHE_FILE}.${process.pid}.${++saveSeq}.tmp`;
+    try {
+      await fs.mkdir(path.dirname(CACHE_FILE), { recursive: true });
+      const payload = JSON.stringify({
+        version: CACHE_VERSION,
+        root: SESSIONS_ROOT,
+        entries: Object.fromEntries(summaryCache),
+      });
+      await fs.writeFile(tmp, payload);
+      await fs.rename(tmp, CACHE_FILE);
+    } catch {
+      await fs.rm(tmp, { force: true }).catch(() => {});
+    }
+  });
+  return cacheSaveChain;
+}
 
 function shortModel(model: string): string {
   return model.split("/").pop() ?? model;
@@ -205,25 +303,63 @@ function summarize(rel: string, entries: Entry[], stat: { mtimeMs: number; size:
   };
 }
 
-async function getSummary(abs: string): Promise<SessionSummary | undefined> {
-  try {
-    const stat = await fs.stat(abs);
-    const key = `${stat.mtimeMs}:${stat.size}`;
-    const cached = summaryCache.get(abs);
-    if (cached?.key === key) return cached.summary;
-    const entries = parseLines(await fs.readFile(abs, "utf8"));
-    const summary = summarize(path.relative(SESSIONS_ROOT, abs), entries, stat);
-    summaryCache.set(abs, { key, summary });
-    return summary;
-  } catch {
-    return undefined;
-  }
+interface PendingSummary {
+  index: number;
+  abs: string;
+  stat: { mtimeMs: number; size: number };
+  key: string;
 }
 
 export async function listSessions(folderId: string): Promise<SessionSummary[]> {
   const folderAbs = resolveInRoot(folderId);
-  const files = await listSessionFiles(folderAbs);
-  const summaries = await mapLimit(files, 16, getSummary);
+  const [files] = await Promise.all([listSessionFiles(folderAbs), loadCache()]);
+  const summaries: (SessionSummary | undefined)[] = new Array(files.length);
+  const misses: PendingSummary[] = [];
+
+  await mapLimit(
+    files.map((abs, index) => ({ abs, index })),
+    64,
+    async ({ abs, index }) => {
+      try {
+        const stat = await fs.stat(abs);
+        const key = `${stat.mtimeMs}:${stat.size}`;
+        const cached = summaryCache.get(abs);
+        if (cached?.key === key) {
+          summaries[index] = cached.summary;
+        } else {
+          misses.push({ index, abs, stat, key });
+        }
+      } catch {
+        // Ignore vanished or unreadable files.
+      }
+    },
+  );
+
+  let dirty = false;
+  if (misses.length > 0) {
+    await mapLimit(misses, 16, async ({ index, abs, stat, key }) => {
+      try {
+        const entries = parseSummaryLines(await fs.readFile(abs, "utf8"));
+        const summary = summarize(path.relative(SESSIONS_ROOT, abs), entries, stat);
+        summaryCache.set(abs, { key, summary });
+        summaries[index] = summary;
+        dirty = true;
+      } catch {
+        // Ignore vanished or unreadable files.
+      }
+    });
+  }
+
+  const fileSet = new Set(files);
+  const folderPrefix = folderAbs + path.sep;
+  for (const abs of summaryCache.keys()) {
+    if (abs.startsWith(folderPrefix) && !fileSet.has(abs)) {
+      summaryCache.delete(abs);
+      dirty = true;
+    }
+  }
+  if (dirty) await saveCache();
+
   const known = new Set(summaries.map((s) => s?.file));
   const childCost = new Map<string, number>();
   for (const s of summaries)
