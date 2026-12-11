@@ -35,7 +35,7 @@ export function App() {
   });
 
   const folders = createFetch(() => "all", api.folders, version);
-  const folder = createMemo(() => route().folder ?? folders().data?.folders[0]?.id);
+  const folder = createMemo(() => route().folder ?? route().session?.split("/")[0] ?? folders().data?.folders[0]?.id);
   const sessions = createFetch(folder, api.sessions, version);
   const session = createFetch(() => route().session, api.session, version);
   const currentFolder = createMemo(() => folders().data?.folders.find((f) => f.id === folder()));
@@ -85,6 +85,7 @@ export function App() {
         >
           <Conversation
             detail={session().data}
+            sessions={sessions().data ?? []}
             loading={session().loading}
             error={session().error}
             onOpen={selectSession}

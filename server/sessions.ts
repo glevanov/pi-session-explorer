@@ -371,13 +371,6 @@ export async function getSession(rel: string): Promise<SessionDetail> {
   const { path: active, branches } = activePath(entries);
   const lastTs = Math.max(...entries.map(ts), 0);
 
-  const folderId = summary.file.split(path.sep)[0];
-  const siblings = await listSessions(folderId);
-  const children = siblings.filter((s) => s.parentSession === summary.file);
-  const parentSummary = summary.parentSession
-    ? siblings.find((s) => s.file === summary.parentSession)
-    : undefined;
-
   return {
     summary,
     absPath: abs,
@@ -388,7 +381,5 @@ export async function getSession(rel: string): Promise<SessionDetail> {
     thinkingLevels: [...thinking],
     branches,
     items: buildItems(active),
-    parent: parentSummary ? { file: parentSummary.file, title: parentSummary.title } : undefined,
-    children,
   };
 }

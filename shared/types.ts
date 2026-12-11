@@ -72,6 +72,4 @@ export interface SessionDetail {
   thinkingLevels: string[];
   branches: number;
   items: Item[];
-  parent?: { file: string; title: string };
-  children: SessionSummary[];
 }

@@ -1,10 +1,12 @@
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
-import type { Block, Item, SessionDetail, ToolCallInfo } from "../shared/types.ts";
+import type { Block, Item, SessionDetail, SessionSummary, ToolCallInfo } from "../shared/types.ts";
 import { formatBytes, formatCost, formatDateTime, formatDuration, formatTime, formatTokens } from "./format.ts";
 import { Markdown } from "./Markdown.tsx";
 
 interface Props {
   detail?: SessionDetail;
+  /** Sessions in the same folder, used to link parent and child sessions. */
+  sessions: SessionSummary[];
   loading: boolean;
   error?: string;
   onOpen: (file: string) => void;
@@ -40,7 +42,7 @@ export function Conversation(props: Props) {
         {(detail) => (
           <div class={["conversation-wrap", { "is-loading": props.loading }]}>
             <div class="conversation-scroll" ref={(el) => (scrollEl = el)}>
-              <SessionHeader detail={detail()} onOpen={props.onOpen} />
+              <SessionHeader detail={detail()} sessions={props.sessions} onOpen={props.onOpen} />
 
               <div class="toolbar">
                 <label class="toggle">
@@ -77,11 +79,13 @@ export function Conversation(props: Props) {
   );
 }
 
-function SessionHeader(props: { detail: SessionDetail; onOpen: (file: string) => void }) {
+function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[]; onOpen: (file: string) => void }) {
   const s = () => props.detail.summary;
+  const parent = createMemo(() => props.sessions.find((c) => c.file === s().parentSession));
+  const children = createMemo(() => props.sessions.filter((c) => c.parentSession === s().file));
   const childCost = createMemo(() =>
     Math.max(
-      props.detail.children.reduce((sum, c) => sum + c.cost, 0),
+      children().reduce((sum, c) => sum + c.cost, 0),
       props.detail.summary.nestedCost,
     ),
   );
@@ -90,7 +94,7 @@ function SessionHeader(props: { detail: SessionDetail; onOpen: (file: string) =>
   return (
     <header class="session-header">
       <div class="crumbs">
-        <Show when={props.detail.parent}>
+        <Show when={parent()}>
           {(parent) => (
             <button class="link" onClick={() => props.onOpen(parent().file)}>
               ← {truncate(parent().title, 60)}
@@ -148,14 +152,14 @@ function SessionHeader(props: { detail: SessionDetail; onOpen: (file: string) =>
         </div>
       </Show>
 
-      <Show when={props.detail.children.length > 0}>
+      <Show when={children().length > 0}>
         <details class="children">
           <summary>
-            {props.detail.children.length} subagent / forked session{props.detail.children.length > 1 ? "s" : ""}
+            {children().length} subagent / forked session{children().length > 1 ? "s" : ""}
             <span class="muted"> · {formatCost(childCost())}</span>
           </summary>
           <div class="children-list">
-            <For each={props.detail.children} keyed={(c) => c.file}>
+            <For each={children()} keyed={(c) => c.file}>
               {(c) => (
                 <button class="child" onClick={() => props.onOpen(c().file)}>
                   <span class="tag">{c().name?.split("-")[1] ?? (c().isSubagent ? "subagent" : "fork")}</span>
