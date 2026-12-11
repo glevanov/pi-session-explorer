@@ -7,6 +7,10 @@ import shared from "./Shared.module.css";
 const PAGE_SIZE = 100;
 const SKELETON_DELAY_MS = 150;
 const SKELETON_WIDTHS = [82, 68, 90, 74, 62, 86, 70, 78, 65, 84];
+const SORT_KEY = "sessionSort";
+
+type Sort = "recent" | "cost";
+const totalCostOf = (s: SessionSummary) => s.cost + s.subagentCost;
 
 interface Props {
   folder?: FolderInfo;
@@ -22,6 +26,7 @@ export function SessionList(props: Props) {
   const [query, setQuery] = createSignal("");
   const [showSubagents, setShowSubagents] = createSignal(false);
   const [limit, setLimit] = createSignal(PAGE_SIZE);
+  const [sort, setSort] = createSignal<Sort>(localStorage.getItem(SORT_KEY) === "cost" ? "cost" : "recent");
   const [delayedLoading, setDelayedLoading] = createSignal(false);
   let listEl!: HTMLDivElement;
 
@@ -55,18 +60,26 @@ export function SessionList(props: Props) {
   const shown = createMemo(() => {
     const q = query().trim().toLowerCase();
     const pin = pinned();
-    return props.sessions.filter(
+    const list = props.sessions.filter(
       (s) =>
         (showSubagents() || !s.isSubagent || s.file === pin) &&
         (!q || s.title.toLowerCase().includes(q) || s.models.some((m) => m.toLowerCase().includes(q))),
     );
+    return sort() === "cost" ? list.sort((a, b) => totalCostOf(b) - totalCostOf(a)) : list;
   });
+
+  const changeSort = (next: Sort) => {
+    setSort(next);
+    localStorage.setItem(SORT_KEY, next);
+  };
 
   const rows = createMemo(() => {
     let last = "";
+    const byDay = sort() === "recent";
     return shown()
       .slice(0, limit())
       .map((s) => {
+        if (!byDay) return { s, heading: undefined };
         const bucket = dayBucket(s.modified);
         const heading = bucket !== last ? bucket : undefined;
         last = bucket;
@@ -84,9 +97,17 @@ export function SessionList(props: Props) {
   );
 
   createEffect(
-    () => ({ folder: props.loadedFolder?.id, query: query(), subagents: showSubagents() }),
+    () => ({ folder: props.loadedFolder?.id, query: query(), subagents: showSubagents(), sort: sort() }),
     () => {
       setLimit(PAGE_SIZE);
+    },
+    { defer: true },
+  );
+
+  createEffect(
+    sort,
+    () => {
+      listEl.scrollTop = 0;
     },
     { defer: true },
   );
@@ -144,6 +165,20 @@ export function SessionList(props: Props) {
               {props.sessions.length - subagentCount()} sessions · {formatCost(totalCost())} total
             </Show>
           </Show>
+          <span class={shared.spacer} />
+          <div class={styles.sortToggle} role="group" aria-label="Sort sessions">
+            <For each={["recent", "cost"] as const}>
+              {(option) => (
+                <button
+                  class={{ [styles.sortActive]: sort() === option }}
+                  aria-pressed={sort() === option ? "true" : "false"}
+                  onClick={() => changeSort(option)}
+                >
+                  {option === "recent" ? "Recent" : "Cost"}
+                </button>
+              )}
+            </For>
+          </div>
         </div>
         <div class={shared.search}>
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
