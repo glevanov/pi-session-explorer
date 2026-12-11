@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { Block, Item, SessionDetail, SessionSummary, ToolCallInfo } from "../shared/types.ts";
-import { formatBytes, formatCost, formatDateTime, formatDuration, formatTime, formatTokens } from "./format.ts";
+import { prettyPath } from "../shared/paths.ts";
+import { formatBytes, formatCost, formatDateTime, formatDuration, formatTime, formatTokens, sessionTag } from "./format.ts";
 import { Markdown } from "./Markdown.tsx";
 
 interface Props {
@@ -98,11 +99,11 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
           )}
         </Show>
       </div>
-      <h1>{s().name && !s().isSubagent ? s().name : truncate(s().title, 160)}</h1>
+      <h1>{truncate(s().title, 160)}</h1>
       <div class="header-row">
         <span class="muted">{formatDateTime(s().created)}</span>
         <span class="dot" />
-        <span class="muted">{props.detail.cwd.replace(/^\/(Users|home)\/[^/]+/, "~")}</span>
+        <span class="muted">{prettyPath(props.detail.cwd)}</span>
         <span class="spacer" />
         <CopyButton label="Copy resume command" text={`pi --session ${props.detail.absPath}`} />
         <CopyButton label="Copy path" text={props.detail.absPath} />
@@ -158,7 +159,7 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
             <For each={children()} keyed={(c) => c.file}>
               {(c) => (
                 <button class="child" onClick={() => props.onOpen(c().file)}>
-                  <span class="tag">{c().name?.split("-")[1] ?? (c().isSubagent ? "subagent" : "fork")}</span>
+                  <span class="tag">{sessionTag(c())}</span>
                   <span class="child-title">{c().title}</span>
                   <span class="muted">{c().models[0]}</span>
                   <span>{formatCost(c().cost)}</span>

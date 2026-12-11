@@ -11,6 +11,7 @@ import type {
   Tokens,
   ToolCallInfo,
 } from "../shared/types.ts";
+import { prettyPath } from "../shared/paths.ts";
 
 type Entry = Record<string, any>;
 
@@ -52,10 +53,6 @@ function textOf(content: unknown): string {
 function costOf(usage: any): number {
   const c = usage?.cost?.total;
   return typeof c === "number" && Number.isFinite(c) ? c : 0;
-}
-
-function prettyCwd(cwd: string): string {
-  return cwd.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
 }
 
 function decodeFolderName(name: string): string {
@@ -133,7 +130,7 @@ export async function listFolders(): Promise<FolderInfo[]> {
       return {
         id: d.name,
         path: cwd,
-        label: prettyCwd(cwd),
+        label: prettyPath(cwd),
         sessionCount: files.length,
         lastModified: stats[newest].mtimeMs,
       };

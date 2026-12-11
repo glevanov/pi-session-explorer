@@ -1,3 +1,5 @@
+import type { SessionSummary } from "../shared/types.ts";
+
 export function formatCost(cost: number): string {
   if (cost === 0) return "$0";
   if (cost < 0.01) return "<$0.01";
@@ -72,4 +74,9 @@ export function dayBucket(ts: number): string {
     month: "long",
     year: d.getFullYear() === today.getFullYear() ? undefined : "numeric",
   });
+}
+
+/** Short label for a subagent or forked session, e.g. "worker" from "subagent-worker-1". */
+export function sessionTag(s: SessionSummary): string {
+  return s.name?.split("-")[1] ?? (s.isSubagent ? "subagent" : "fork");
 }

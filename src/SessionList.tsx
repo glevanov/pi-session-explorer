@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { FolderInfo, SessionSummary } from "../shared/types.ts";
-import { dayBucket, formatCost, formatRelative } from "./format.ts";
+import { dayBucket, formatCost, formatRelative, sessionTag } from "./format.ts";
 
 interface Props {
   folder?: FolderInfo;
@@ -124,7 +124,7 @@ export function SessionList(props: Props) {
               >
                 <div class="session-title">
                   <Show when={row().s.isSubagent}>
-                    <span class="tag">{row().s.name?.split("-")[1] ?? "subagent"}</span>
+                    <span class="tag">{sessionTag(row().s)}</span>
                   </Show>
                   {row().s.title}
                 </div>

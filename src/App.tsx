@@ -1,4 +1,5 @@
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { prettyPath } from "../shared/paths.ts";
 import { api, createFetch } from "./api.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FolderList } from "./FolderList.tsx";
@@ -48,7 +49,7 @@ export function App() {
           <div>
             <div class="brand-title">Sessions</div>
             <div class="brand-sub" title={folders().data?.root}>
-              {folders().data?.root.replace(/^\/(Users|home)\/[^/]+/, "~") ?? "…"}
+              {prettyPath(folders().data?.root ?? "…")}
             </div>
           </div>
           <button class="icon-btn" title="Refresh" onClick={() => setVersion((n) => n + 1)}>
