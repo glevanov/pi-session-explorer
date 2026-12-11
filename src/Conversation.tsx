@@ -111,25 +111,27 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
         <CopyButton label="Copy path" text={props.detail.absPath} />
       </div>
 
-      <div class={styles.stats}>
-        <Stat
-          label="Cost"
-          value={formatCost(s().cost)}
-          sub={childCost() > 0 ? `+${formatCost(childCost())} in subagents` : undefined}
-        />
-        <Stat label="Duration" value={formatDuration(props.detail.durationMs)} />
-        <Stat label="Messages" value={`${s().userMessages} / ${s().assistantMessages}`} sub="user / assistant" />
-        <Stat label="Tool calls" value={String(s().toolCalls)} />
-        <Stat
-          label="Tokens"
-          value={formatTokens(tokens().input + tokens().output + tokens().cacheRead + tokens().cacheWrite)}
-          sub={`${formatTokens(tokens().output)} out · ${formatTokens(tokens().cacheRead)} cached`}
-        />
-        <Stat
-          label="Size"
-          value={formatBytes(s().size)}
-          sub={props.detail.branches ? `${props.detail.branches} branch points` : undefined}
-        />
+      <div class={styles.statsWrap}>
+        <div class={styles.stats}>
+          <Stat
+            label="Cost"
+            value={formatCost(s().cost)}
+            sub={childCost() > 0 ? `+${formatCost(childCost())} in subagents` : undefined}
+          />
+          <Stat label="Duration" value={formatDuration(props.detail.durationMs)} />
+          <Stat label="Messages" value={`${s().userMessages} / ${s().assistantMessages}`} sub="user / assistant" />
+          <Stat label="Tool calls" value={String(s().toolCalls)} />
+          <Stat
+            label="Tokens"
+            value={formatTokens(tokens().input + tokens().output + tokens().cacheRead + tokens().cacheWrite)}
+            sub={`${formatTokens(tokens().output)} out · ${formatTokens(tokens().cacheRead)} cached`}
+          />
+          <Stat
+            label="Size"
+            value={formatBytes(s().size)}
+            sub={props.detail.branches ? `${props.detail.branches} branch points` : undefined}
+          />
+        </div>
       </div>
 
       <Show when={props.detail.modelUsage.length > 0}>

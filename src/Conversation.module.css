@@ -69,20 +69,32 @@
   border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 1px;
+/* Six stats: lay out as 6×1, 3×2 or 2×3 so rows are always full. */
+.statsWrap {
+  container-type: inline-size;
   margin-top: 20px;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--border);
-  background: var(--border);
+  background: var(--bg-elev);
   box-shadow: var(--shadow);
+}
+/* Cells draw their own right/bottom dividers; the grid overhangs by 1px so
+   the outermost ones are clipped and never double up with the border. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0 -1px -1px 0;
+}
+@container (max-width: 759px) {
+  .stats { grid-template-columns: repeat(3, 1fr); }
+}
+@container (max-width: 379px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
 }
 .stat {
   padding: 12px 14px;
-  background: var(--bg-elev);
+  box-shadow: inset -1px 0 var(--border), inset 0 -1px var(--border);
 }
 .statLabel {
   font-size: 11px;
