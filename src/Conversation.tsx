@@ -234,12 +234,11 @@ function NoteView(props: { item: Note }) {
 }
 
 function AssistantMessage(props: { item: Assistant; showTools: boolean }) {
-  const groups = createMemo(() => groupBlocks(props.item.blocks, props.showTools));
   return (
     <div class="msg assistant">
       <div class="avatar">π</div>
       <div class="assistant-body">
-        <For each={groups()} keyed={false}>
+        <For each={props.item.blocks} keyed={false}>
           {(g) => (
             <Show
               when={g().type === "text" && (g() as Extract<Block, { type: "text" }>)}
@@ -278,17 +277,6 @@ function groupItems(items: Item[]): (Item | Note[])[] {
       if (Array.isArray(last)) last.push(item);
       else out.push([item]);
     } else out.push(item);
-  }
-  return out;
-}
-
-function groupBlocks(blocks: Block[], showTools: boolean): Block[] {
-  if (showTools) return blocks;
-  const out: Block[] = [];
-  for (const b of blocks) {
-    const last = out.at(-1);
-    if (b.type === "tools" && last?.type === "tools") out[out.length - 1] = { type: "tools", calls: [...last.calls, ...b.calls] };
-    else out.push(b);
   }
   return out;
 }
