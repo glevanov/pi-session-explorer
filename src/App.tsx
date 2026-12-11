@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, useLoad } from "./api.ts";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { api, createFetch } from "./api.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FolderList } from "./FolderList.tsx";
 import { SessionList } from "./SessionList.tsx";
@@ -21,69 +21,75 @@ function writeRoute(r: Route) {
   location.hash = p.toString();
 }
 
-export function App() {
-  const [route, setRoute] = useState(readRoute);
-  const [refresh, setRefresh] = useState(0);
+const selectFolder = (id: string) => writeRoute({ folder: id });
+const selectSession = (file: string) => writeRoute({ folder: file.split("/")[0], session: file });
 
-  useEffect(() => {
+export function App() {
+  const [route, setRoute] = createSignal(readRoute());
+  const [version, setVersion] = createSignal(0);
+
+  onSettled(() => {
     const onHash = () => setRoute(readRoute());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  });
 
-  const folders = useLoad("all", api.folders, refresh);
-  const folder = route.folder ?? folders.data?.folders[0]?.id;
-  const sessions = useLoad(folder, api.sessions, refresh);
-  const session = useLoad(route.session, api.session, refresh);
-
-  const selectFolder = useCallback((id: string) => writeRoute({ folder: id }), []);
-  const selectSession = useCallback((file: string) => writeRoute({ folder: file.split("/")[0], session: file }), []);
-
-  const currentFolder = useMemo(() => folders.data?.folders.find((f) => f.id === folder), [folders.data, folder]);
+  const folders = createFetch(() => "all", api.folders, version);
+  const folder = createMemo(() => route().folder ?? folders().data?.folders[0]?.id);
+  const sessions = createFetch(folder, api.sessions, version);
+  const session = createFetch(() => route().session, api.session, version);
+  const currentFolder = createMemo(() => folders().data?.folders.find((f) => f.id === folder()));
 
   return (
-    <div className="app">
-      <aside className="pane folders-pane">
-        <header className="brand">
-          <span className="logo">π</span>
+    <div class="app">
+      <aside class="pane folders-pane">
+        <header class="brand">
+          <span class="logo">π</span>
           <div>
-            <div className="brand-title">Sessions</div>
-            <div className="brand-sub" title={folders.data?.root}>
-              {folders.data?.root.replace(/^\/(Users|home)\/[^/]+/, "~") ?? "…"}
+            <div class="brand-title">Sessions</div>
+            <div class="brand-sub" title={folders().data?.root}>
+              {folders().data?.root.replace(/^\/(Users|home)\/[^/]+/, "~") ?? "…"}
             </div>
           </div>
-          <button className="icon-btn" title="Refresh" onClick={() => setRefresh((n) => n + 1)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" strokeLinecap="round" strokeLinejoin="round" />
+          <button class="icon-btn" title="Refresh" onClick={() => setVersion((n) => n + 1)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         </header>
-        <FolderList folders={folders.data?.folders ?? []} selected={folder} onSelect={selectFolder} />
+        <FolderList folders={folders().data?.folders ?? []} selected={folder()} onSelect={selectFolder} />
       </aside>
 
-      <section className="pane sessions-pane">
+      <section class="pane sessions-pane">
         <SessionList
-          key={folder}
-          folder={currentFolder}
-          sessions={sessions.data ?? []}
-          loading={sessions.loading}
-          selected={route.session}
+          folder={currentFolder()}
+          sessions={sessions().data ?? []}
+          loading={sessions().loading}
+          selected={route().session}
           onSelect={selectSession}
         />
       </section>
 
-      <main className="pane main-pane">
-        {route.session ? (
-          <Conversation detail={session.data} loading={session.loading} error={session.error} onOpen={selectSession} />
-        ) : (
-          <div className="empty-state">
-            <div className="empty-logo">π</div>
-            <p>Select a session to read the conversation</p>
-            <p className="hint">
-              <kbd>↑</kbd> <kbd>↓</kbd> to move through sessions
-            </p>
-          </div>
-        )}
+      <main class="pane main-pane">
+        <Show
+          when={route().session}
+          fallback={
+            <div class="empty-state">
+              <div class="empty-logo">π</div>
+              <p>Select a session to read the conversation</p>
+              <p class="hint">
+                <kbd>↑</kbd> <kbd>↓</kbd> to move through sessions
+              </p>
+            </div>
+          }
+        >
+          <Conversation
+            detail={session().data}
+            loading={session().loading}
+            error={session().error}
+            onOpen={selectSession}
+          />
+        </Show>
       </main>
     </div>
   );

@@ -2,7 +2,7 @@ import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/common";
 import { Marked } from "marked";
 import { markedHighlight } from "marked-highlight";
-import { memo, useMemo } from "react";
+import { createMemo } from "solid-js";
 
 const marked = new Marked(
   { gfm: true, breaks: false },
@@ -23,7 +23,7 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
   }
 });
 
-export const Markdown = memo(function Markdown({ text, className }: { text: string; className?: string }) {
-  const html = useMemo(() => DOMPurify.sanitize(marked.parse(text, { async: false })), [text]);
-  return <div className={`prose ${className ?? ""}`} dangerouslySetInnerHTML={{ __html: html }} />;
-});
+export function Markdown(props: { text: string; class?: string }) {
+  const html = createMemo(() => DOMPurify.sanitize(marked.parse(props.text, { async: false })));
+  return <div class={["prose", props.class]} innerHTML={html()} />;
+}

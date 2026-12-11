@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 import type { Block, Item, SessionDetail, ToolCallInfo } from "../shared/types.ts";
 import { formatBytes, formatCost, formatDateTime, formatDuration, formatTime, formatTokens } from "./format.ts";
 import { Markdown } from "./Markdown.tsx";
@@ -10,200 +10,266 @@ interface Props {
   onOpen: (file: string) => void;
 }
 
-export function Conversation({ detail, loading, error, onOpen }: Props) {
-  const [showTools, setShowTools] = useState(() => localStorage.getItem("showTools") === "1");
-  const scrollRef = useRef<HTMLDivElement>(null);
+export function Conversation(props: Props) {
+  const [showTools, setShowTools] = createSignal(localStorage.getItem("showTools") === "1");
+  let scrollEl: HTMLDivElement | undefined;
 
-  useEffect(() => {
-    localStorage.setItem("showTools", showTools ? "1" : "0");
-  }, [showTools]);
-  useEffect(() => {
-    // Note: braces matter — scrollTo() returns a Promise in recent Chrome, which React would treat as a cleanup fn.
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [detail?.summary.file]);
-
-  if (error) return <div className="empty-state error">{error}</div>;
-  if (!detail) return <div className="empty-state">{loading && <span className="spinner big" />}</div>;
-
-  const s = detail.summary;
-  const childCost = Math.max(
-    detail.children.reduce((sum, c) => sum + c.cost, 0),
-    s.nestedCost,
+  createEffect(
+    () => showTools(),
+    (show) => localStorage.setItem("showTools", show ? "1" : "0"),
+  );
+  createEffect(
+    () => props.detail?.summary.file,
+    () => {
+      scrollEl?.scrollTo({ top: 0 });
+    },
   );
 
   return (
-    <div className={`conversation-wrap ${loading ? "is-loading" : ""}`}>
-      <div className="conversation-scroll" ref={scrollRef}>
-        <header className="session-header">
-          <div className="crumbs">
-            {detail.parent && (
-              <button className="link" onClick={() => onOpen(detail.parent!.file)}>
-                ← {truncate(detail.parent.title, 60)}
-              </button>
-            )}
+    <Show when={!props.error} fallback={<div class="empty-state error">{props.error}</div>}>
+      <Show
+        when={props.detail}
+        fallback={
+          <div class="empty-state">
+            <Show when={props.loading}>
+              <span class="spinner big" />
+            </Show>
           </div>
-          <h1>{s.name && !s.isSubagent ? s.name : truncate(s.title, 160)}</h1>
-          <div className="header-row">
-            <span className="muted">{formatDateTime(s.created)}</span>
-            <span className="dot" />
-            <span className="muted">{detail.cwd.replace(/^\/(Users|home)\/[^/]+/, "~")}</span>
-            <span className="spacer" />
-            <CopyButton label="Copy resume command" text={`pi --session ${detail.absPath}`} />
-            <CopyButton label="Copy path" text={detail.absPath} />
-          </div>
+        }
+      >
+        {(detail) => (
+          <div class={["conversation-wrap", { "is-loading": props.loading }]}>
+            <div class="conversation-scroll" ref={(el) => (scrollEl = el)}>
+              <SessionHeader detail={detail()} onOpen={props.onOpen} />
 
-          <div className="stats">
-            <Stat label="Cost" value={formatCost(s.cost)} sub={childCost > 0 ? `+${formatCost(childCost)} in subagents` : undefined} />
-            <Stat label="Duration" value={formatDuration(detail.durationMs)} />
-            <Stat label="Messages" value={`${s.userMessages} / ${s.assistantMessages}`} sub="user / assistant" />
-            <Stat label="Tool calls" value={String(s.toolCalls)} />
-            <Stat
-              label="Tokens"
-              value={formatTokens(detail.tokens.input + detail.tokens.output + detail.tokens.cacheRead + detail.tokens.cacheWrite)}
-              sub={`${formatTokens(detail.tokens.output)} out · ${formatTokens(detail.tokens.cacheRead)} cached`}
-            />
-            <Stat label="Size" value={formatBytes(s.size)} sub={detail.branches ? `${detail.branches} branch points` : undefined} />
-          </div>
-
-          {detail.modelUsage.length > 0 && (
-            <div className="models">
-              {detail.modelUsage.map((m) => (
-                <span className="model-chip" key={m.provider + m.model} title={`${m.provider}/${m.model}`}>
-                  <span className="provider">{m.provider}</span>
-                  {m.model}
-                  <span className="muted">
-                    {m.messages}× · {formatCost(m.cost)}
-                  </span>
-                </span>
-              ))}
-              {detail.thinkingLevels.length > 0 && (
-                <span className="model-chip subtle">thinking: {detail.thinkingLevels.join(" → ")}</span>
-              )}
-            </div>
-          )}
-
-          {detail.children.length > 0 && (
-            <details className="children">
-              <summary>
-                {detail.children.length} subagent / forked session{detail.children.length > 1 ? "s" : ""}
-                <span className="muted"> · {formatCost(childCost)}</span>
-              </summary>
-              <div className="children-list">
-                {detail.children.map((c) => (
-                  <button key={c.file} className="child" onClick={() => onOpen(c.file)}>
-                    <span className="tag">{c.name?.split("-")[1] ?? (c.isSubagent ? "subagent" : "fork")}</span>
-                    <span className="child-title">{c.title}</span>
-                    <span className="muted">{c.models[0]}</span>
-                    <span>{formatCost(c.cost)}</span>
-                  </button>
-                ))}
+              <div class="toolbar">
+                <label class="toggle">
+                  <input
+                    type="checkbox"
+                    checked={showTools()}
+                    onChange={(e) => setShowTools(e.currentTarget.checked)}
+                  />
+                  <span class="switch" />
+                  Show tool calls
+                </label>
               </div>
-            </details>
-          )}
-        </header>
 
-        <div className="toolbar">
-          <label className="toggle">
-            <input type="checkbox" checked={showTools} onChange={(e) => setShowTools(e.target.checked)} />
-            <span className="switch" />
-            Show tool calls
-          </label>
-        </div>
-
-        <div className="messages">
-          {detail.items.length === 0 && <div className="muted pad">No messages</div>}
-          {groupItems(detail.items).map((g) =>
-            Array.isArray(g) ? (
-              <details key={g[0].id} className="note-group">
-                <summary>
-                  <span className="tool-dot" />
-                  {g.length} extension event{g.length > 1 ? "s" : ""}
-                  <span className="muted">· {[...new Set(g.map((n) => n.label))].join(", ")}</span>
-                </summary>
-                <div className="note-group-body">
-                  {g.map((n) => (
-                    <ItemView key={n.id} item={n} showTools={showTools} />
-                  ))}
-                </div>
-              </details>
-            ) : (
-              <ItemView key={g.id} item={g} showTools={showTools} />
-            ),
-          )}
-        </div>
-      </div>
-    </div>
+              <div class="messages">
+                <Show when={detail().items.length === 0}>
+                  <div class="muted pad">No messages</div>
+                </Show>
+                <For each={groupItems(detail().items)} keyed={(g) => (Array.isArray(g) ? g[0].id : g.id)}>
+                  {(g) => (
+                    <Show
+                      when={!Array.isArray(g())}
+                      fallback={<NoteGroup notes={g() as Note[]} showTools={showTools()} />}
+                    >
+                      <ItemView item={g() as Item} showTools={showTools()} />
+                    </Show>
+                  )}
+                </For>
+              </div>
+            </div>
+          </div>
+        )}
+      </Show>
+    </Show>
   );
 }
 
-function ItemView({ item, showTools }: { item: Item; showTools: boolean }) {
-  if (item.kind === "user") {
-    return (
-      <div className="msg user">
-        <div className="bubble">
-          <Markdown text={item.text} />
-          {item.images > 0 && <div className="muted small">📎 {item.images} image{item.images > 1 ? "s" : ""}</div>}
-        </div>
-        <div className="msg-meta">{formatTime(item.ts)}</div>
-      </div>
-    );
-  }
+function SessionHeader(props: { detail: SessionDetail; onOpen: (file: string) => void }) {
+  const s = () => props.detail.summary;
+  const childCost = createMemo(() =>
+    Math.max(
+      props.detail.children.reduce((sum, c) => sum + c.cost, 0),
+      props.detail.summary.nestedCost,
+    ),
+  );
+  const tokens = () => props.detail.tokens;
 
-  if (item.kind === "note") {
-    return (
-      <details className={`note ${item.tone ?? ""}`}>
-        <summary>
-          <span className="note-label">{item.label}</span>
-          <span className="note-preview">{firstLine(item.text)}</span>
-          <span className="muted">{formatTime(item.ts)}</span>
-        </summary>
-        <Markdown text={item.text} className="note-body" />
-      </details>
-    );
-  }
-
-  const groups = groupBlocks(item.blocks, showTools);
   return (
-    <div className="msg assistant">
-      <div className="avatar">π</div>
-      <div className="assistant-body">
-        {groups.map((g, i) =>
-          g.type === "text" ? (
-            <Markdown key={i} text={g.text} />
-          ) : showTools ? (
-            <ToolCalls key={i} calls={g.calls} />
-          ) : (
-            <div key={i} className="tool-summary" title={g.calls.map((c) => c.name).join(", ")}>
-              <span className="tool-dot" />
-              {g.calls.length} tool call{g.calls.length > 1 ? "s" : ""}
-              {g.calls.some((c) => c.isError) && <span className="err-badge">error</span>}
-            </div>
-          ),
-        )}
-        {item.error && <div className="error-box">{item.error}</div>}
-        <div className="msg-meta">
-          {formatTime(item.ts)}
-          <span className="dot" />
-          {item.models.join(", ")}
-          {item.cost > 0 && (
-            <>
-              <span className="dot" />
-              {formatCost(item.cost)}
-            </>
+    <header class="session-header">
+      <div class="crumbs">
+        <Show when={props.detail.parent}>
+          {(parent) => (
+            <button class="link" onClick={() => props.onOpen(parent().file)}>
+              ← {truncate(parent().title, 60)}
+            </button>
           )}
-          {item.durationMs !== undefined && item.durationMs > 1000 && (
-            <>
-              <span className="dot" />
-              {formatDuration(item.durationMs)}
-            </>
-          )}
-        </div>
+        </Show>
       </div>
-    </div>
+      <h1>{s().name && !s().isSubagent ? s().name : truncate(s().title, 160)}</h1>
+      <div class="header-row">
+        <span class="muted">{formatDateTime(s().created)}</span>
+        <span class="dot" />
+        <span class="muted">{props.detail.cwd.replace(/^\/(Users|home)\/[^/]+/, "~")}</span>
+        <span class="spacer" />
+        <CopyButton label="Copy resume command" text={`pi --session ${props.detail.absPath}`} />
+        <CopyButton label="Copy path" text={props.detail.absPath} />
+      </div>
+
+      <div class="stats">
+        <Stat
+          label="Cost"
+          value={formatCost(s().cost)}
+          sub={childCost() > 0 ? `+${formatCost(childCost())} in subagents` : undefined}
+        />
+        <Stat label="Duration" value={formatDuration(props.detail.durationMs)} />
+        <Stat label="Messages" value={`${s().userMessages} / ${s().assistantMessages}`} sub="user / assistant" />
+        <Stat label="Tool calls" value={String(s().toolCalls)} />
+        <Stat
+          label="Tokens"
+          value={formatTokens(tokens().input + tokens().output + tokens().cacheRead + tokens().cacheWrite)}
+          sub={`${formatTokens(tokens().output)} out · ${formatTokens(tokens().cacheRead)} cached`}
+        />
+        <Stat
+          label="Size"
+          value={formatBytes(s().size)}
+          sub={props.detail.branches ? `${props.detail.branches} branch points` : undefined}
+        />
+      </div>
+
+      <Show when={props.detail.modelUsage.length > 0}>
+        <div class="models">
+          <For each={props.detail.modelUsage} keyed={(m) => `${m.provider}/${m.model}`}>
+            {(m) => (
+              <span class="model-chip" title={`${m().provider}/${m().model}`}>
+                <span class="provider">{m().provider}</span>
+                {m().model}
+                <span class="muted">
+                  {m().messages}× · {formatCost(m().cost)}
+                </span>
+              </span>
+            )}
+          </For>
+          <Show when={props.detail.thinkingLevels.length > 0}>
+            <span class="model-chip subtle">thinking: {props.detail.thinkingLevels.join(" → ")}</span>
+          </Show>
+        </div>
+      </Show>
+
+      <Show when={props.detail.children.length > 0}>
+        <details class="children">
+          <summary>
+            {props.detail.children.length} subagent / forked session{props.detail.children.length > 1 ? "s" : ""}
+            <span class="muted"> · {formatCost(childCost())}</span>
+          </summary>
+          <div class="children-list">
+            <For each={props.detail.children} keyed={(c) => c.file}>
+              {(c) => (
+                <button class="child" onClick={() => props.onOpen(c().file)}>
+                  <span class="tag">{c().name?.split("-")[1] ?? (c().isSubagent ? "subagent" : "fork")}</span>
+                  <span class="child-title">{c().title}</span>
+                  <span class="muted">{c().models[0]}</span>
+                  <span>{formatCost(c().cost)}</span>
+                </button>
+              )}
+            </For>
+          </div>
+        </details>
+      </Show>
+    </header>
   );
 }
 
 type Note = Extract<Item, { kind: "note" }>;
+type Assistant = Extract<Item, { kind: "assistant" }>;
+
+function NoteGroup(props: { notes: Note[]; showTools: boolean }) {
+  return (
+    <details class="note-group">
+      <summary>
+        <span class="tool-dot" />
+        {props.notes.length} extension event{props.notes.length > 1 ? "s" : ""}
+        <span class="muted">· {[...new Set(props.notes.map((n) => n.label))].join(", ")}</span>
+      </summary>
+      <div class="note-group-body">
+        <For each={props.notes} keyed={(n) => n.id}>
+          {(n) => <ItemView item={n()} showTools={props.showTools} />}
+        </For>
+      </div>
+    </details>
+  );
+}
+
+function ItemView(props: { item: Item; showTools: boolean }) {
+  return (
+    <Switch>
+      <Match when={props.item.kind === "user" && props.item}>{(item) => <UserMessage item={item()} />}</Match>
+      <Match when={props.item.kind === "note" && props.item}>{(item) => <NoteView item={item()} />}</Match>
+      <Match when={props.item.kind === "assistant" && props.item}>
+        {(item) => <AssistantMessage item={item()} showTools={props.showTools} />}
+      </Match>
+    </Switch>
+  );
+}
+
+function UserMessage(props: { item: Extract<Item, { kind: "user" }> }) {
+  return (
+    <div class="msg user">
+      <div class="bubble">
+        <Markdown text={props.item.text} />
+        <Show when={props.item.images > 0}>
+          <div class="muted small">
+            📎 {props.item.images} image{props.item.images > 1 ? "s" : ""}
+          </div>
+        </Show>
+      </div>
+      <div class="msg-meta">{formatTime(props.item.ts)}</div>
+    </div>
+  );
+}
+
+function NoteView(props: { item: Note }) {
+  return (
+    <details class={["note", props.item.tone]}>
+      <summary>
+        <span class="note-label">{props.item.label}</span>
+        <span class="note-preview">{firstLine(props.item.text)}</span>
+        <span class="muted">{formatTime(props.item.ts)}</span>
+      </summary>
+      <Markdown text={props.item.text} class="note-body" />
+    </details>
+  );
+}
+
+function AssistantMessage(props: { item: Assistant; showTools: boolean }) {
+  const groups = createMemo(() => groupBlocks(props.item.blocks, props.showTools));
+  return (
+    <div class="msg assistant">
+      <div class="avatar">π</div>
+      <div class="assistant-body">
+        {/* Blocks have no ids; key by position. */}
+        <For each={groups()} keyed={false}>
+          {(g) => (
+            <Show
+              when={g().type === "text" && (g() as Extract<Block, { type: "text" }>)}
+              fallback={<ToolGroup calls={(g() as Extract<Block, { type: "tools" }>).calls} showTools={props.showTools} />}
+            >
+              {(t) => <Markdown text={t().text} />}
+            </Show>
+          )}
+        </For>
+        <Show when={props.item.error}>
+          <div class="error-box">{props.item.error}</div>
+        </Show>
+        <div class="msg-meta">
+          {formatTime(props.item.ts)}
+          <span class="dot" />
+          {props.item.models.join(", ")}
+          <Show when={props.item.cost > 0}>
+            <span class="dot" />
+            {formatCost(props.item.cost)}
+          </Show>
+          <Show when={(props.item.durationMs ?? 0) > 1000}>
+            <span class="dot" />
+            {formatDuration(props.item.durationMs ?? 0)}
+          </Show>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** Collapse runs of minor notes (extension messages, model switches) into groups. */
 function groupItems(items: Item[]): (Item | Note[])[] {
@@ -230,42 +296,65 @@ function groupBlocks(blocks: Block[], showTools: boolean): Block[] {
   return out;
 }
 
-function ToolCalls({ calls }: { calls: ToolCallInfo[] }) {
+function ToolGroup(props: { calls: ToolCallInfo[]; showTools: boolean }) {
   return (
-    <div className="tool-calls">
-      {calls.map((c, i) => (
-        <div key={i} className={`tool-call ${c.isError ? "is-error" : ""}`}>
-          <span className="tool-name">{c.name}</span>
-          <code className="tool-arg">{c.summary}</code>
+    <Show
+      when={props.showTools}
+      fallback={
+        <div class="tool-summary" title={props.calls.map((c) => c.name).join(", ")}>
+          <span class="tool-dot" />
+          {props.calls.length} tool call{props.calls.length > 1 ? "s" : ""}
+          <Show when={props.calls.some((c) => c.isError)}>
+            <span class="err-badge">error</span>
+          </Show>
         </div>
-      ))}
-    </div>
+      }
+    >
+      <ToolCalls calls={props.calls} />
+    </Show>
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function ToolCalls(props: { calls: ToolCallInfo[] }) {
   return (
-    <div className="stat">
-      <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
-      {sub && <div className="stat-sub">{sub}</div>}
+    <div class="tool-calls">
+      <For each={props.calls} keyed={false}>
+        {(c) => (
+          <div class={["tool-call", { "is-error": c().isError }]}>
+            <span class="tool-name">{c().name}</span>
+            <code class="tool-arg">{c().summary}</code>
+          </div>
+        )}
+      </For>
     </div>
   );
 }
 
-function CopyButton({ label, text }: { label: string; text: string }) {
-  const [done, setDone] = useState(false);
+function Stat(props: { label: string; value: string; sub?: string }) {
+  return (
+    <div class="stat">
+      <div class="stat-label">{props.label}</div>
+      <div class="stat-value">{props.value}</div>
+      <Show when={props.sub}>
+        <div class="stat-sub">{props.sub}</div>
+      </Show>
+    </div>
+  );
+}
+
+function CopyButton(props: { label: string; text: string }) {
+  const [done, setDone] = createSignal(false);
   return (
     <button
-      className="chip-btn"
-      title={text}
+      class="chip-btn"
+      title={props.text}
       onClick={() => {
-        void navigator.clipboard.writeText(text);
+        void navigator.clipboard.writeText(props.text);
         setDone(true);
         setTimeout(() => setDone(false), 1200);
       }}
     >
-      {done ? "Copied ✓" : label}
+      {done() ? "Copied ✓" : props.label}
     </button>
   );
 }
