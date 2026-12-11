@@ -17,11 +17,6 @@ export function SessionList(props: Props) {
 
   const subagentCount = createMemo(() => props.sessions.filter((s) => s.isSubagent).length);
   const totalCost = createMemo(() => props.sessions.reduce((sum, s) => sum + s.cost, 0));
-  const childCost = createMemo(() => {
-    const m = new Map<string, number>();
-    for (const s of props.sessions) if (s.parentSession) m.set(s.parentSession, (m.get(s.parentSession) ?? 0) + s.cost);
-    return m;
-  });
 
   // Keep the selected subagent visible without re-filtering on ordinary selection changes.
   const pinned = createMemo(() => {
@@ -46,7 +41,7 @@ export function SessionList(props: Props) {
       const bucket = dayBucket(s.modified);
       const heading = bucket !== last ? bucket : undefined;
       last = bucket;
-      return { s, heading, sub: Math.max(childCost().get(s.file) ?? 0, s.nestedCost) };
+      return { s, heading };
     });
   });
 
@@ -139,10 +134,10 @@ export function SessionList(props: Props) {
                     <span class="muted">+{row().s.models.length - 1}</span>
                   </Show>
                   <span class="dot" />
-                  <span title={row().sub ? `+${formatCost(row().sub)} in subagents` : undefined}>
+                  <span title={row().s.subagentCost ? `+${formatCost(row().s.subagentCost)} in subagents` : undefined}>
                     {formatCost(row().s.cost)}
-                    <Show when={row().sub}>
-                      <span class="muted"> +{formatCost(row().sub)}</span>
+                    <Show when={row().s.subagentCost}>
+                      <span class="muted"> +{formatCost(row().s.subagentCost)}</span>
                     </Show>
                   </span>
                   <span class="dot" />

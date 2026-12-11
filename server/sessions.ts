@@ -198,7 +198,8 @@ function summarize(rel: string, entries: Entry[], stat: { mtimeMs: number; size:
     modified: stat.mtimeMs,
     size: stat.size,
     cost,
-    nestedCost,
+    // Tool-reported nested cost; listSessions also counts child session files.
+    subagentCost: nestedCost,
     models: [...models.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m),
     userMessages,
     assistantMessages,
@@ -228,9 +229,16 @@ export async function listSessions(folderId: string): Promise<SessionSummary[]> 
   const files = await listSessionFiles(folderAbs);
   const summaries = await mapLimit(files, 16, getSummary);
   const known = new Set(summaries.map((s) => s?.file));
+  const childCost = new Map<string, number>();
+  for (const s of summaries)
+    if (s?.parentSession) childCost.set(s.parentSession, (childCost.get(s.parentSession) ?? 0) + s.cost);
   return summaries
     .filter((s): s is SessionSummary => !!s)
-    .map((s) => (s.parentSession && !known.has(s.parentSession) ? { ...s, parentSession: undefined } : s))
+    .map((s) => ({
+      ...s,
+      parentSession: s.parentSession && known.has(s.parentSession) ? s.parentSession : undefined,
+      subagentCost: Math.max(childCost.get(s.file) ?? 0, s.subagentCost),
+    }))
     .sort((a, b) => b.modified - a.modified);
 }
 

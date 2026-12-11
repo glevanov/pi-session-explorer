@@ -83,12 +83,8 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
   const s = () => props.detail.summary;
   const parent = createMemo(() => props.sessions.find((c) => c.file === s().parentSession));
   const children = createMemo(() => props.sessions.filter((c) => c.parentSession === s().file));
-  const childCost = createMemo(() =>
-    Math.max(
-      children().reduce((sum, c) => sum + c.cost, 0),
-      props.detail.summary.nestedCost,
-    ),
-  );
+  // The folder listing also counts child session files.
+  const childCost = () => props.sessions.find((c) => c.file === s().file)?.subagentCost ?? s().subagentCost;
   const tokens = () => props.detail.tokens;
 
   return (

@@ -16,8 +16,8 @@ export interface SessionSummary {
   modified: number;
   size: number;
   cost: number;
-  /** Model costs reported by tools, not included in `cost`. */
-  nestedCost: number;
+  /** Cost of subagent runs, not included in `cost`. */
+  subagentCost: number;
   models: string[];
   userMessages: number;
   assistantMessages: number;
