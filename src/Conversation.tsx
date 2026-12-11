@@ -3,6 +3,8 @@ import type { Block, Item, SessionDetail, SessionSummary, ToolCallInfo } from ".
 import { prettyPath } from "../shared/paths.ts";
 import { formatBytes, formatCost, formatDateTime, formatDuration, formatTime, formatTokens, sessionTag } from "./format.ts";
 import { Markdown } from "./Markdown.tsx";
+import styles from "./Conversation.module.css";
+import shared from "./Shared.module.css";
 
 interface Props {
   detail?: SessionDetail;
@@ -29,37 +31,37 @@ export function Conversation(props: Props) {
   );
 
   return (
-    <Show when={!props.error} fallback={<div class="empty-state error">{props.error}</div>}>
+    <Show when={!props.error} fallback={<div class={[shared.emptyState, shared.error]}>{props.error}</div>}>
       <Show
         when={props.detail}
         fallback={
-          <div class="empty-state">
+          <div class={shared.emptyState}>
             <Show when={props.loading}>
-              <span class="spinner big" />
+              <span class={[shared.spinner, shared.big]} />
             </Show>
           </div>
         }
       >
         {(detail) => (
-          <div class={["conversation-wrap", { "is-loading": props.loading }]}>
-            <div class="conversation-scroll" ref={(el) => (scrollEl = el)}>
+          <div class={[styles.conversationWrap, { [styles.isLoading]: props.loading }]}>
+            <div class={styles.conversationScroll} ref={(el) => (scrollEl = el)}>
               <SessionHeader detail={detail()} sessions={props.sessions} onOpen={props.onOpen} />
 
-              <div class="toolbar">
-                <label class="toggle">
+              <div class={styles.toolbar}>
+                <label class={shared.toggle}>
                   <input
                     type="checkbox"
                     checked={showTools()}
                     onChange={(e) => setShowTools(e.currentTarget.checked)}
                   />
-                  <span class="switch" />
+                  <span class={shared.switch} />
                   Show tool calls
                 </label>
               </div>
 
-              <div class="messages">
+              <div class={styles.messages}>
                 <Show when={detail().items.length === 0}>
-                  <div class="muted pad">No messages</div>
+                  <div class={[shared.muted, shared.pad]}>No messages</div>
                 </Show>
                 <For each={groupItems(detail().items)} keyed={(g) => (Array.isArray(g) ? g[0].id : g.id)}>
                   {(g) => (
@@ -89,27 +91,27 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
   const tokens = () => props.detail.tokens;
 
   return (
-    <header class="session-header">
-      <div class="crumbs">
+    <header class={styles.sessionHeader}>
+      <div class={styles.crumbs}>
         <Show when={parent()}>
           {(parent) => (
-            <button class="link" onClick={() => props.onOpen(parent().file)}>
+            <button class={styles.link} onClick={() => props.onOpen(parent().file)}>
               ← {truncate(parent().title, 60)}
             </button>
           )}
         </Show>
       </div>
       <h1>{truncate(s().title, 160)}</h1>
-      <div class="header-row">
-        <span class="muted">{formatDateTime(s().created)}</span>
-        <span class="dot" />
-        <span class="muted">{prettyPath(props.detail.cwd)}</span>
-        <span class="spacer" />
+      <div class={styles.headerRow}>
+        <span class={shared.muted}>{formatDateTime(s().created)}</span>
+        <span class={shared.dot} />
+        <span class={shared.muted}>{prettyPath(props.detail.cwd)}</span>
+        <span class={shared.spacer} />
         <CopyButton label="Copy resume command" text={`pi --session ${props.detail.absPath}`} />
         <CopyButton label="Copy path" text={props.detail.absPath} />
       </div>
 
-      <div class="stats">
+      <div class={styles.stats}>
         <Stat
           label="Cost"
           value={formatCost(s().cost)}
@@ -131,37 +133,37 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
       </div>
 
       <Show when={props.detail.modelUsage.length > 0}>
-        <div class="models">
+        <div class={styles.models}>
           <For each={props.detail.modelUsage} keyed={(m) => `${m.provider}/${m.model}`}>
             {(m) => (
-              <span class="model-chip" title={`${m().provider}/${m().model}`}>
-                <span class="provider">{m().provider}</span>
+              <span class={styles.modelChip} title={`${m().provider}/${m().model}`}>
+                <span class={styles.provider}>{m().provider}</span>
                 {m().model}
-                <span class="muted">
+                <span class={shared.muted}>
                   {m().messages}× · {formatCost(m().cost)}
                 </span>
               </span>
             )}
           </For>
           <Show when={props.detail.thinkingLevels.length > 0}>
-            <span class="model-chip subtle">thinking: {props.detail.thinkingLevels.join(" → ")}</span>
+            <span class={[styles.modelChip, styles.subtle]}>thinking: {props.detail.thinkingLevels.join(" → ")}</span>
           </Show>
         </div>
       </Show>
 
       <Show when={children().length > 0}>
-        <details class="children">
+        <details class={styles.children}>
           <summary>
             {children().length} subagent / forked session{children().length > 1 ? "s" : ""}
-            <span class="muted"> · {formatCost(childCost())}</span>
+            <span class={shared.muted}> · {formatCost(childCost())}</span>
           </summary>
-          <div class="children-list">
+          <div class={styles.childrenList}>
             <For each={children()} keyed={(c) => c.file}>
               {(c) => (
-                <button class="child" onClick={() => props.onOpen(c().file)}>
-                  <span class="tag">{sessionTag(c())}</span>
-                  <span class="child-title">{c().title}</span>
-                  <span class="muted">{c().models[0]}</span>
+                <button class={styles.child} onClick={() => props.onOpen(c().file)}>
+                  <span class={shared.tag}>{sessionTag(c())}</span>
+                  <span class={styles.childTitle}>{c().title}</span>
+                  <span class={[shared.muted, styles.childModel]}>{c().models[0]}</span>
                   <span>{formatCost(c().cost)}</span>
                 </button>
               )}
@@ -178,13 +180,13 @@ type Assistant = Extract<Item, { kind: "assistant" }>;
 
 function NoteGroup(props: { notes: Note[]; showTools: boolean }) {
   return (
-    <details class="note-group">
+    <details class={styles.noteGroup}>
       <summary>
-        <span class="tool-dot" />
+        <span class={styles.toolDot} />
         {props.notes.length} extension event{props.notes.length > 1 ? "s" : ""}
-        <span class="muted">· {[...new Set(props.notes.map((n) => n.label))].join(", ")}</span>
+        <span class={[shared.muted, styles.noteGroupLabels]}>· {[...new Set(props.notes.map((n) => n.label))].join(", ")}</span>
       </summary>
-      <div class="note-group-body">
+      <div class={styles.noteGroupBody}>
         <For each={props.notes} keyed={(n) => n.id}>
           {(n) => <ItemView item={n()} showTools={props.showTools} />}
         </For>
@@ -207,38 +209,38 @@ function ItemView(props: { item: Item; showTools: boolean }) {
 
 function UserMessage(props: { item: Extract<Item, { kind: "user" }> }) {
   return (
-    <div class="msg user">
-      <div class="bubble">
+    <div class={styles.user}>
+      <div class={styles.bubble}>
         <Markdown text={props.item.text} />
         <Show when={props.item.images > 0}>
-          <div class="muted small">
+          <div class={[shared.muted, shared.small]}>
             📎 {props.item.images} image{props.item.images > 1 ? "s" : ""}
           </div>
         </Show>
       </div>
-      <div class="msg-meta">{formatTime(props.item.ts)}</div>
+      <div class={styles.msgMeta}>{formatTime(props.item.ts)}</div>
     </div>
   );
 }
 
 function NoteView(props: { item: Note }) {
   return (
-    <details class={["note", props.item.tone]}>
+    <details class={[styles.note, { [styles.warn]: props.item.tone === "warn" }]}>
       <summary>
-        <span class="note-label">{props.item.label}</span>
-        <span class="note-preview">{firstLine(props.item.text)}</span>
-        <span class="muted">{formatTime(props.item.ts)}</span>
+        <span class={styles.noteLabel}>{props.item.label}</span>
+        <span class={styles.notePreview}>{firstLine(props.item.text)}</span>
+        <span class={shared.muted}>{formatTime(props.item.ts)}</span>
       </summary>
-      <Markdown text={props.item.text} class="note-body" />
+      <Markdown text={props.item.text} class={styles.noteBody} />
     </details>
   );
 }
 
 function AssistantMessage(props: { item: Assistant; showTools: boolean }) {
   return (
-    <div class="msg assistant">
-      <div class="avatar">π</div>
-      <div class="assistant-body">
+    <div class={styles.assistant}>
+      <div class={[shared.emblem, styles.avatar]}>π</div>
+      <div class={styles.assistantBody}>
         <For each={props.item.blocks} keyed={false}>
           {(g) => (
             <Show
@@ -250,18 +252,18 @@ function AssistantMessage(props: { item: Assistant; showTools: boolean }) {
           )}
         </For>
         <Show when={props.item.error}>
-          <div class="error-box">{props.item.error}</div>
+          <div class={styles.errorBox}>{props.item.error}</div>
         </Show>
-        <div class="msg-meta">
+        <div class={styles.msgMeta}>
           {formatTime(props.item.ts)}
-          <span class="dot" />
+          <span class={shared.dot} />
           {props.item.models.join(", ")}
           <Show when={props.item.cost > 0}>
-            <span class="dot" />
+            <span class={shared.dot} />
             {formatCost(props.item.cost)}
           </Show>
           <Show when={(props.item.durationMs ?? 0) > 1000}>
-            <span class="dot" />
+            <span class={shared.dot} />
             {formatDuration(props.item.durationMs ?? 0)}
           </Show>
         </div>
@@ -287,11 +289,11 @@ function ToolGroup(props: { calls: ToolCallInfo[]; showTools: boolean }) {
     <Show
       when={props.showTools}
       fallback={
-        <div class="tool-summary" title={props.calls.map((c) => c.name).join(", ")}>
-          <span class="tool-dot" />
+        <div class={styles.toolSummary} title={props.calls.map((c) => c.name).join(", ")}>
+          <span class={styles.toolDot} />
           {props.calls.length} tool call{props.calls.length > 1 ? "s" : ""}
           <Show when={props.calls.some((c) => c.isError)}>
-            <span class="err-badge">error</span>
+            <span class={styles.errBadge}>error</span>
           </Show>
         </div>
       }
@@ -303,12 +305,12 @@ function ToolGroup(props: { calls: ToolCallInfo[]; showTools: boolean }) {
 
 function ToolCalls(props: { calls: ToolCallInfo[] }) {
   return (
-    <div class="tool-calls">
+    <div class={styles.toolCalls}>
       <For each={props.calls} keyed={false}>
         {(c) => (
-          <div class={["tool-call", { "is-error": c().isError }]}>
-            <span class="tool-name">{c().name}</span>
-            <code class="tool-arg">{c().summary}</code>
+          <div class={[styles.toolCall, { [styles.isError]: c().isError }]}>
+            <span class={styles.toolName}>{c().name}</span>
+            <code class={styles.toolArg}>{c().summary}</code>
           </div>
         )}
       </For>
@@ -318,11 +320,11 @@ function ToolCalls(props: { calls: ToolCallInfo[] }) {
 
 function Stat(props: { label: string; value: string; sub?: string }) {
   return (
-    <div class="stat">
-      <div class="stat-label">{props.label}</div>
-      <div class="stat-value">{props.value}</div>
+    <div class={styles.stat}>
+      <div class={styles.statLabel}>{props.label}</div>
+      <div class={styles.statValue}>{props.value}</div>
       <Show when={props.sub}>
-        <div class="stat-sub">{props.sub}</div>
+        <div class={styles.statSub}>{props.sub}</div>
       </Show>
     </div>
   );
@@ -332,7 +334,7 @@ function CopyButton(props: { label: string; text: string }) {
   const [done, setDone] = createSignal(false);
   return (
     <button
-      class="chip-btn"
+      class={styles.chipBtn}
       title={props.text}
       onClick={() => {
         void navigator.clipboard.writeText(props.text);

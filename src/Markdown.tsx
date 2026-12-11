@@ -1,5 +1,6 @@
 import { Marked } from "marked";
 import { createEffect } from "solid-js";
+import styles from "./Markdown.module.css";
 
 const marked = new Marked({ gfm: true, breaks: false });
 
@@ -23,5 +24,5 @@ export function Markdown(props: { text: string; class?: string }) {
     },
   );
 
-  return <div class={["prose", props.class]} ref={container} />;
+  return <div class={[styles.prose, props.class]} ref={container} />;
 }

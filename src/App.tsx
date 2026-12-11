@@ -4,6 +4,8 @@ import { api, createFetch } from "./api.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FolderList } from "./FolderList.tsx";
 import { SessionList } from "./SessionList.tsx";
+import styles from "./App.module.css";
+import shared from "./Shared.module.css";
 
 interface Route {
   folder?: string;
@@ -42,17 +44,17 @@ export function App() {
   const currentFolder = createMemo(() => folders().data?.folders.find((f) => f.id === folder()));
 
   return (
-    <div class="app">
-      <aside class="pane folders-pane">
-        <header class="brand">
-          <span class="logo">π</span>
+    <div class={styles.app}>
+      <aside class={[styles.pane, styles.foldersPane]}>
+        <header class={styles.brand}>
+          <span class={[shared.emblem, styles.logo]}>π</span>
           <div>
-            <div class="brand-title">Sessions</div>
-            <div class="brand-sub" title={folders().data?.root}>
+            <div class={styles.brandTitle}>Sessions</div>
+            <div class={styles.brandSub} title={folders().data?.root}>
               {prettyPath(folders().data?.root ?? "…")}
             </div>
           </div>
-          <button class="icon-btn" title="Refresh" onClick={() => setVersion((n) => n + 1)}>
+          <button class={styles.iconBtn} title="Refresh" onClick={() => setVersion((n) => n + 1)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -61,7 +63,7 @@ export function App() {
         <FolderList folders={folders().data?.folders ?? []} selected={folder()} onSelect={selectFolder} />
       </aside>
 
-      <section class="pane sessions-pane">
+      <section class={[styles.pane, styles.sessionsPane]}>
         <SessionList
           folder={currentFolder()}
           sessions={sessions().data ?? []}
@@ -71,14 +73,14 @@ export function App() {
         />
       </section>
 
-      <main class="pane main-pane">
+      <main class={[styles.pane, styles.mainPane]}>
         <Show
           when={route().session}
           fallback={
-            <div class="empty-state">
-              <div class="empty-logo">π</div>
+            <div class={shared.emptyState}>
+              <div class={[shared.emblem, styles.emptyLogo]}>π</div>
               <p>Select a session to read the conversation</p>
-              <p class="hint">
+              <p class={styles.hint}>
                 <kbd>↑</kbd> <kbd>↓</kbd> to move through sessions
               </p>
             </div>

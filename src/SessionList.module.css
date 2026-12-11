@@ -1,0 +1,93 @@
+.listHeader {
+  padding: 18px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.filterToggle {
+  margin-top: 10px;
+}
+
+.listTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.listTitle h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+.listSub {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.sessionList {
+  overflow-y: auto;
+  padding: 0 8px 24px;
+  flex: 1;
+}
+
+.bucket {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  background: linear-gradient(var(--bg-pane) 70%, transparent);
+}
+
+.session {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 9px;
+  transition: background 0.12s;
+  margin-bottom: 1px;
+}
+.session:hover {
+  background: var(--bg-hover);
+}
+.session.active {
+  background: var(--bg-active);
+}
+.session.subagent {
+  padding-left: 22px;
+  opacity: 0.85;
+}
+
+.sessionTitle {
+  font-size: 13.5px;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.sessionMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sessionMeta .model {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+  font-family: var(--mono);
+  font-size: 11px;
+}

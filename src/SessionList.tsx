@@ -1,6 +1,8 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { FolderInfo, SessionSummary } from "../shared/types.ts";
 import { dayBucket, formatCost, formatRelative, sessionTag } from "./format.ts";
+import styles from "./SessionList.module.css";
+import shared from "./Shared.module.css";
 
 interface Props {
   folder?: FolderInfo;
@@ -56,7 +58,7 @@ export function SessionList(props: Props) {
   createEffect(
     () => ({ selected: props.selected, count: shown().length }),
     () => {
-      listEl.querySelector(".session.active")?.scrollIntoView({ block: "nearest" });
+      listEl.querySelector(`.${styles.session}.${styles.active}`)?.scrollIntoView({ block: "nearest" });
     },
   );
 
@@ -78,17 +80,17 @@ export function SessionList(props: Props) {
 
   return (
     <>
-      <header class="list-header">
-        <div class="list-title">
+      <header class={styles.listHeader}>
+        <div class={styles.listTitle}>
           <h2 title={props.folder?.path}>{props.folder?.label.split("/").pop() ?? "…"}</h2>
           <Show when={props.loading}>
-            <span class="spinner" />
+            <span class={shared.spinner} />
           </Show>
         </div>
-        <div class="list-sub">
+        <div class={styles.listSub}>
           {props.sessions.length - subagentCount()} sessions · {formatCost(totalCost())} total
         </div>
-        <div class="search">
+        <div class={shared.search}>
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" stroke-linecap="round" />
@@ -96,54 +98,54 @@ export function SessionList(props: Props) {
           <input placeholder="Search sessions" value={query()} onInput={(e) => setQuery(e.currentTarget.value)} />
         </div>
         <Show when={subagentCount() > 0}>
-          <label class="toggle">
+          <label class={[shared.toggle, styles.filterToggle]}>
             <input
               type="checkbox"
               checked={showSubagents()}
               onChange={(e) => setShowSubagents(e.currentTarget.checked)}
             />
-            <span class="switch" />
-            Show subagent runs <span class="muted">({subagentCount()})</span>
+            <span class={shared.switch} />
+            Show subagent runs <span class={shared.muted}>({subagentCount()})</span>
           </label>
         </Show>
       </header>
 
-      <div class="session-list" ref={listEl}>
+      <div class={styles.sessionList} ref={listEl}>
         <Show when={!props.loading && shown().length === 0}>
-          <div class="muted pad">No sessions</div>
+          <div class={[shared.muted, shared.pad]}>No sessions</div>
         </Show>
         <For each={rows()} keyed={(r) => r.s.file}>
           {(row) => (
             <div>
               <Show when={row().heading}>
-                <div class="bucket">{row().heading}</div>
+                <div class={styles.bucket}>{row().heading}</div>
               </Show>
               <button
-                class={["session", { active: row().s.file === props.selected, subagent: row().s.isSubagent }]}
+                class={[styles.session, { [styles.active]: row().s.file === props.selected, [styles.subagent]: row().s.isSubagent }]}
                 onClick={() => props.onSelect(row().s.file)}
               >
-                <div class="session-title">
+                <div class={styles.sessionTitle}>
                   <Show when={row().s.isSubagent}>
-                    <span class="tag">{sessionTag(row().s)}</span>
+                    <span class={shared.tag}>{sessionTag(row().s)}</span>
                   </Show>
                   {row().s.title}
                 </div>
-                <div class="session-meta">
-                  <span class="model">{row().s.models[0] ?? "—"}</span>
+                <div class={styles.sessionMeta}>
+                  <span class={styles.model}>{row().s.models[0] ?? "—"}</span>
                   <Show when={row().s.models.length > 1}>
-                    <span class="muted">+{row().s.models.length - 1}</span>
+                    <span class={shared.muted}>+{row().s.models.length - 1}</span>
                   </Show>
-                  <span class="dot" />
+                  <span class={shared.dot} />
                   <span title={row().s.subagentCost ? `+${formatCost(row().s.subagentCost)} in subagents` : undefined}>
                     {formatCost(row().s.cost)}
                     <Show when={row().s.subagentCost}>
-                      <span class="muted"> +{formatCost(row().s.subagentCost)}</span>
+                      <span class={shared.muted}> +{formatCost(row().s.subagentCost)}</span>
                     </Show>
                   </span>
-                  <span class="dot" />
+                  <span class={shared.dot} />
                   <span>{row().s.userMessages} msg</span>
-                  <span class="spacer" />
-                  <span class="muted">{formatRelative(row().s.modified)}</span>
+                  <span class={shared.spacer} />
+                  <span class={shared.muted}>{formatRelative(row().s.modified)}</span>
                 </div>
               </button>
             </div>
