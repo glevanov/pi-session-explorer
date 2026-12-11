@@ -1,1 +1,4 @@
 saveExact: true
+minimumReleaseAge: 4320 # 3 days (in minutes)
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
