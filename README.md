@@ -7,6 +7,13 @@ pnpm install
 pnpm dev        # http://localhost:5199
 ```
 
+To build a self-contained `dist/` that runs with plain Node (no `node_modules` needed at runtime):
+
+```sh
+pnpm build
+node dist/server.mjs        # http://localhost:5199 (override with --port or PORT)
+```
+
 Formatted Markdown requires Chrome 146+ or Firefox 148+. Browsers without `Element.setHTML()` display Markdown as plain text.
 
 - Reads `~/.pi/agent/sessions` (honours `PI_CODING_AGENT_SESSION_DIR` / `PI_CODING_AGENT_DIR`).
