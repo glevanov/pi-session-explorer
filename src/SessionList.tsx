@@ -4,6 +4,9 @@ import { dayBucket, formatCost, formatRelative, sessionTag } from "./format.ts";
 import styles from "./SessionList.module.css";
 import shared from "./Shared.module.css";
 
+const PAGE_SIZE = 100;
+const SKELETON_WIDTHS = [82, 68, 90, 74, 62, 86, 70, 78, 65, 84];
+
 interface Props {
   folder?: FolderInfo;
   sessions: SessionSummary[];
@@ -15,8 +18,10 @@ interface Props {
 export function SessionList(props: Props) {
   const [query, setQuery] = createSignal("");
   const [showSubagents, setShowSubagents] = createSignal(false);
+  const [limit, setLimit] = createSignal(PAGE_SIZE);
   let listEl!: HTMLDivElement;
 
+  const showSkeleton = createMemo(() => props.loading && props.sessions.length === 0);
   const subagentCount = createMemo(() => props.sessions.filter((s) => s.isSubagent).length);
   const totalCost = createMemo(() => props.sessions.reduce((sum, s) => sum + s.cost, 0));
 
@@ -39,28 +44,54 @@ export function SessionList(props: Props) {
 
   const rows = createMemo(() => {
     let last = "";
-    return shown().map((s) => {
-      const bucket = dayBucket(s.modified);
-      const heading = bucket !== last ? bucket : undefined;
-      last = bucket;
-      return { s, heading };
-    });
+    return shown()
+      .slice(0, limit())
+      .map((s) => {
+        const bucket = dayBucket(s.modified);
+        const heading = bucket !== last ? bucket : undefined;
+        last = bucket;
+        return { s, heading };
+      });
   });
 
   createEffect(
     () => props.folder?.id,
     () => {
       setQuery("");
+      listEl.scrollTop = 0;
     },
     { defer: true },
   );
 
   createEffect(
-    () => ({ selected: props.selected, count: shown().length }),
+    () => ({ folder: props.folder?.id, query: query(), subagents: showSubagents() }),
+    () => {
+      setLimit(PAGE_SIZE);
+    },
+    { defer: true },
+  );
+
+  createEffect(
+    () => ({ selected: props.selected, list: shown() }),
+    ({ selected, list }) => {
+      if (!selected) return;
+      const idx = list.findIndex((s) => s.file === selected);
+      if (idx >= limit()) setLimit(idx + PAGE_SIZE);
+    },
+  );
+
+  createEffect(
+    () => ({ selected: props.selected, count: rows().length }),
     () => {
       listEl.querySelector(`.${styles.session}.${styles.active}`)?.scrollIntoView({ block: "nearest" });
     },
   );
+
+  const onScroll = () => {
+    if (limit() < shown().length && listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 400) {
+      setLimit((n) => n + PAGE_SIZE);
+    }
+  };
 
   onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -83,12 +114,14 @@ export function SessionList(props: Props) {
       <header class={styles.listHeader}>
         <div class={styles.listTitle}>
           <h2 title={props.folder?.path}>{props.folder?.label.split("/").pop() ?? "…"}</h2>
-          <Show when={props.loading}>
-            <span class={shared.spinner} />
-          </Show>
         </div>
         <div class={styles.listSub}>
-          {props.sessions.length - subagentCount()} sessions · {formatCost(totalCost())} total
+          <Show
+            when={!showSkeleton()}
+            fallback={<span class={[styles.skelBar, styles.skelSub]} aria-label="Loading sessions" />}
+          >
+            {props.sessions.length - subagentCount()} sessions · {formatCost(totalCost())} total
+          </Show>
         </div>
         <div class={shared.search}>
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -110,47 +143,66 @@ export function SessionList(props: Props) {
         </Show>
       </header>
 
-      <div class={styles.sessionList} ref={listEl}>
-        <Show when={!props.loading && shown().length === 0}>
-          <div class={[shared.muted, shared.pad]}>No sessions</div>
-        </Show>
-        <For each={rows()} keyed={(r) => r.s.file}>
-          {(row) => (
-            <div>
-              <Show when={row().heading}>
-                <div class={styles.bucket}>{row().heading}</div>
-              </Show>
-              <button
-                class={[styles.session, { [styles.active]: row().s.file === props.selected, [styles.subagent]: row().s.isSubagent }]}
-                onClick={() => props.onSelect(row().s.file)}
-              >
-                <div class={styles.sessionTitle}>
-                  <Show when={row().s.isSubagent}>
-                    <span class={shared.tag}>{sessionTag(row().s)}</span>
-                  </Show>
-                  {row().s.title}
+      <div
+        class={[styles.sessionList, { [styles.isRefreshing]: props.loading && props.sessions.length > 0 }]}
+        ref={listEl}
+        onScroll={onScroll}
+      >
+        <Show
+          when={!showSkeleton()}
+          fallback={
+            <div class={styles.skeletonList} aria-hidden="true">
+              <div class={[styles.skelBar, styles.skelBucket]} />
+              {SKELETON_WIDTHS.map((width) => (
+                <div class={styles.skelRow}>
+                  <div class={[styles.skelBar, styles.skelTitle]} style={{ width: `${width}%` }} />
+                  <div class={[styles.skelBar, styles.skelMeta]} />
                 </div>
-                <div class={styles.sessionMeta}>
-                  <span class={styles.model}>{row().s.models[0] ?? "—"}</span>
-                  <Show when={row().s.models.length > 1}>
-                    <span class={shared.muted}>+{row().s.models.length - 1}</span>
-                  </Show>
-                  <span class={shared.dot} />
-                  <span title={row().s.subagentCost ? `+${formatCost(row().s.subagentCost)} in subagents` : undefined}>
-                    {formatCost(row().s.cost)}
-                    <Show when={row().s.subagentCost}>
-                      <span class={shared.muted}> +{formatCost(row().s.subagentCost)}</span>
-                    </Show>
-                  </span>
-                  <span class={shared.dot} />
-                  <span>{row().s.userMessages} msg</span>
-                  <span class={shared.spacer} />
-                  <span class={shared.muted}>{formatRelative(row().s.modified)}</span>
-                </div>
-              </button>
+              ))}
             </div>
-          )}
-        </For>
+          }
+        >
+          <Show when={!props.loading && shown().length === 0}>
+            <div class={[shared.muted, shared.pad]}>No sessions</div>
+          </Show>
+          <For each={rows()} keyed={(r) => r.s.file}>
+            {(row) => (
+              <div>
+                <Show when={row().heading}>
+                  <div class={styles.bucket}>{row().heading}</div>
+                </Show>
+                <button
+                  class={[styles.session, { [styles.active]: row().s.file === props.selected, [styles.subagent]: row().s.isSubagent }]}
+                  onClick={() => props.onSelect(row().s.file)}
+                >
+                  <div class={styles.sessionTitle}>
+                    <Show when={row().s.isSubagent}>
+                      <span class={shared.tag}>{sessionTag(row().s)}</span>
+                    </Show>
+                    {row().s.title}
+                  </div>
+                  <div class={styles.sessionMeta}>
+                    <span class={styles.model}>{row().s.models[0] ?? "—"}</span>
+                    <Show when={row().s.models.length > 1}>
+                      <span class={shared.muted}>+{row().s.models.length - 1}</span>
+                    </Show>
+                    <span class={shared.dot} />
+                    <span title={row().s.subagentCost ? `+${formatCost(row().s.subagentCost)} in subagents` : undefined}>
+                      {formatCost(row().s.cost)}
+                      <Show when={row().s.subagentCost}>
+                        <span class={shared.muted}> +{formatCost(row().s.subagentCost)}</span>
+                      </Show>
+                    </span>
+                    <span class={shared.dot} />
+                    <span>{row().s.userMessages} msg</span>
+                    <span class={shared.spacer} />
+                    <span class={shared.muted}>{formatRelative(row().s.modified)}</span>
+                  </div>
+                </button>
+              </div>
+            )}
+          </For>
+        </Show>
       </div>
     </>
   );

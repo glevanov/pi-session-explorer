@@ -15,6 +15,7 @@ export const api = {
 
 export interface Loadable<T> {
   data?: T;
+  key?: string;
   error?: string;
   loading: boolean;
 }
@@ -36,7 +37,7 @@ export function createFetch<T>(
       let cancelled = false;
       setState((s) => ({ ...s, loading: true, error: undefined }));
       load(key).then(
-        (data) => !cancelled && setState({ data, loading: false }),
+        (data) => !cancelled && setState({ data, key, loading: false }),
         (err: unknown) => !cancelled && setState({ error: String(err), loading: false }),
       );
       return () => {
