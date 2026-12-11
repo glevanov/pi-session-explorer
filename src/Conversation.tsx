@@ -14,8 +14,13 @@ export function Conversation({ detail, loading, error, onOpen }: Props) {
   const [showTools, setShowTools] = useState(() => localStorage.getItem("showTools") === "1");
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => localStorage.setItem("showTools", showTools ? "1" : "0"), [showTools]);
-  useEffect(() => scrollRef.current?.scrollTo({ top: 0 }), [detail?.summary.file]);
+  useEffect(() => {
+    localStorage.setItem("showTools", showTools ? "1" : "0");
+  }, [showTools]);
+  useEffect(() => {
+    // Note: braces matter — scrollTo() returns a Promise in recent Chrome, which React would treat as a cleanup fn.
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [detail?.summary.file]);
 
   if (error) return <div className="empty-state error">{error}</div>;
   if (!detail) return <div className="empty-state">{loading && <span className="spinner big" />}</div>;
