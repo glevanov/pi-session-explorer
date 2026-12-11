@@ -48,7 +48,10 @@ export function SessionList(props: Props) {
     props.switching && !showSkeleton() && props.loadedFolder ? props.loadedFolder : props.folder,
   );
   const subagentCount = createMemo(() => props.sessions.filter((s) => s.isSubagent).length);
-  const totalCost = createMemo(() => props.sessions.reduce((sum, s) => sum + s.cost, 0));
+  // Child sessions are already counted in their parent's subagentCost.
+  const totalCost = createMemo(() =>
+    props.sessions.reduce((sum, s) => (s.parentSession ? sum : sum + totalCostOf(s)), 0),
+  );
 
   // Keep the selected subagent visible without re-filtering on ordinary selection changes.
   const pinned = createMemo(() => {
