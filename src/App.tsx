@@ -3,7 +3,7 @@ import { prettyPath } from "../shared/paths.ts";
 import { api, createFetch } from "./api.ts";
 import { Conversation } from "./Conversation.tsx";
 import { FolderList } from "./FolderList.tsx";
-import { SessionList } from "./SessionList.tsx";
+import { SessionList, type SessionLoadState } from "./SessionList.tsx";
 import styles from "./App.module.css";
 import shared from "./Shared.module.css";
 
@@ -13,41 +13,54 @@ interface Route {
 }
 
 function readRoute(): Route {
-  const p = new URLSearchParams(location.hash.slice(1));
-  return { folder: p.get("folder") ?? undefined, session: p.get("session") ?? undefined };
+  const params = new URLSearchParams(location.hash.slice(1));
+  return { folder: params.get("folder") ?? undefined, session: params.get("session") ?? undefined };
 }
 
-function writeRoute(r: Route) {
-  const p = new URLSearchParams();
-  if (r.folder) p.set("folder", r.folder);
-  if (r.session) p.set("session", r.session);
-  location.hash = p.toString();
+function writeRoute(route: Route) {
+  const params = new URLSearchParams();
+  if (route.folder) params.set("folder", route.folder);
+  if (route.session) params.set("session", route.session);
+  location.hash = params.toString();
 }
 
-const selectFolder = (id: string) => writeRoute({ folder: id });
+const selectFolder = (folderId: string) => writeRoute({ folder: folderId });
 const selectSession = (file: string) => writeRoute({ folder: file.split("/")[0], session: file });
 
 export function App() {
   const [route, setRoute] = createSignal(readRoute());
-  const [version, setVersion] = createSignal(0);
+  const [refreshVersion, setRefreshVersion] = createSignal(0);
 
   onSettled(() => {
-    const onHash = () => setRoute(readRoute());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    const onHashChange = () => setRoute(readRoute());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   });
 
-  const folders = createFetch(() => "all", api.folders, version);
-  const folder = createMemo(() => route().folder ?? route().session?.split("/")[0] ?? folders().data?.folders[0]?.id);
-  const sessions = createFetch(folder, api.sessions, version);
-  const session = createFetch(() => route().session, api.session, version);
-  const currentFolder = createMemo(() => folders().data?.folders.find((f) => f.id === folder()));
-  const loadedFolder = createMemo(() => folders().data?.folders.find((f) => f.id === sessions().key));
-  const sessionsSwitching = createMemo(
-    () => folders().loading || (!!folder() && sessions().key !== folder() && !sessions().error),
+  const foldersReq = createFetch(() => "all", api.folders, refreshVersion);
+  const folderList = () => foldersReq().data?.folders ?? [];
+
+  const activeFolderId = createMemo(
+    () => route().folder ?? route().session?.split("/")[0] ?? folderList()[0]?.id,
   );
-  const sessionsLoading = createMemo(() => sessionsSwitching() || sessions().loading);
-  const sessionsForFolder = createMemo(() => (sessions().key === folder() ? (sessions().data ?? []) : []));
+  const sessionsReq = createFetch(activeFolderId, api.sessions, refreshVersion);
+  const sessionReq = createFetch(() => route().session, api.session, refreshVersion);
+
+  const activeFolder = createMemo(() => folderList().find((folder) => folder.id === activeFolderId()));
+  const loadedFolder = createMemo(() => folderList().find((folder) => folder.id === sessionsReq().key));
+
+  const sessionLoadState = createMemo<SessionLoadState>(() => {
+    const switching =
+      foldersReq().loading || (!!activeFolderId() && sessionsReq().key !== activeFolderId() && !sessionsReq().error);
+    if (!loadedFolder() && (switching || sessionsReq().loading)) return "initial";
+    if (switching) return "switching";
+    if (sessionsReq().loading) return "refreshing";
+    return "ready";
+  });
+
+  const sessionsForActiveFolder = createMemo(() =>
+    sessionsReq().key === activeFolderId() ? (sessionsReq().data ?? []) : [],
+  );
 
   return (
     <div class={styles.app}>
@@ -56,26 +69,25 @@ export function App() {
           <span class={[shared.emblem, styles.logo]}>π</span>
           <div>
             <div class={styles.brandTitle}>Sessions</div>
-            <div class={styles.brandSub} title={folders().data?.root}>
-              {prettyPath(folders().data?.root ?? "…")}
+            <div class={styles.brandSub} title={foldersReq().data?.root}>
+              {prettyPath(foldersReq().data?.root ?? "…")}
             </div>
           </div>
-          <button class={styles.iconBtn} title="Refresh" onClick={() => setVersion((n) => n + 1)}>
+          <button class={styles.iconBtn} title="Refresh" onClick={() => setRefreshVersion((n) => n + 1)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         </header>
-        <FolderList folders={folders().data?.folders ?? []} selected={folder()} onSelect={selectFolder} />
+        <FolderList folders={folderList()} selected={activeFolderId()} onSelect={selectFolder} />
       </aside>
 
       <section class={[styles.pane, styles.sessionsPane]}>
         <SessionList
-          folder={currentFolder()}
+          folder={activeFolder()}
           loadedFolder={loadedFolder()}
-          sessions={sessions().data ?? []}
-          loading={sessionsLoading()}
-          switching={sessionsSwitching()}
+          sessions={sessionsReq().data ?? []}
+          loadState={sessionLoadState()}
           selected={route().session}
           onSelect={selectSession}
         />
@@ -95,10 +107,10 @@ export function App() {
           }
         >
           <Conversation
-            detail={session().data}
-            sessions={sessionsForFolder()}
-            loading={session().loading}
-            error={session().error}
+            detail={sessionReq().data}
+            sessions={sessionsForActiveFolder()}
+            loading={sessionReq().loading}
+            error={sessionReq().error}
             onOpen={selectSession}
           />
         </Show>

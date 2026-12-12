@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, type Accessor } from "solid-js";
 import type { FolderInfo, SessionSummary } from "../shared/types.ts";
 import { dayBucket, formatCost, formatRelative, sessionTag } from "./format.ts";
 import styles from "./SessionList.module.css";
@@ -9,17 +9,61 @@ const SKELETON_DELAY_MS = 150;
 const SKELETON_WIDTHS = [82, 68, 90, 74, 62, 86, 70, 78, 65, 84];
 const SORT_KEY = "sessionSort";
 
+export type SessionLoadState = "initial" | "switching" | "refreshing" | "ready";
 type Sort = "recent" | "cost";
-const totalCostOf = (s: SessionSummary) => s.cost + s.subagentCost;
+
+interface SessionListRow {
+  session: SessionSummary;
+  heading?: string;
+}
 
 interface Props {
   folder?: FolderInfo;
   loadedFolder?: FolderInfo;
   sessions: SessionSummary[];
-  loading: boolean;
-  switching: boolean;
+  loadState: SessionLoadState;
   selected?: string;
   onSelect: (file: string) => void;
+}
+
+const totalCostOf = (session: SessionSummary) => session.cost + session.subagentCost;
+
+function useDelayedFlag(active: Accessor<boolean>, delayMs: number): Accessor<boolean> {
+  const [delayed, setDelayed] = createSignal(false);
+  createEffect(active, (isActive) => {
+    if (!isActive) {
+      setDelayed(false);
+      return;
+    }
+    const timerId = setTimeout(() => setDelayed(true), delayMs);
+    return () => clearTimeout(timerId);
+  });
+  return delayed;
+}
+
+function useKeyboardSessionNav(
+  sessions: Accessor<SessionSummary[]>,
+  selected: Accessor<string | undefined>,
+  onSelect: (file: string) => void,
+) {
+  onSettled(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "j" && event.key !== "k") return;
+
+      const list = sessions();
+      if (list.length === 0) return;
+
+      event.preventDefault();
+      const currentIndex = list.findIndex((session) => session.file === selected());
+      const step = event.key === "ArrowDown" || event.key === "j" ? 1 : -1;
+      const nextIndex = currentIndex === -1 ? 0 : Math.max(0, Math.min(list.length - 1, currentIndex + step));
+      onSelect(list[nextIndex].file);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 }
 
 export function SessionList(props: Props) {
@@ -27,68 +71,63 @@ export function SessionList(props: Props) {
   const [showSubagents, setShowSubagents] = createSignal(false);
   const [limit, setLimit] = createSignal(PAGE_SIZE);
   const [sort, setSort] = createSignal<Sort>(localStorage.getItem(SORT_KEY) === "cost" ? "cost" : "recent");
-  const [delayedLoading, setDelayedLoading] = createSignal(false);
   let listEl!: HTMLDivElement;
 
-  createEffect(
-    () => props.loading,
-    (loading) => {
-      if (!loading) {
-        setDelayedLoading(false);
-        return;
-      }
-      const id = setTimeout(() => setDelayedLoading(true), SKELETON_DELAY_MS);
-      return () => clearTimeout(id);
-    },
+  const delayedLoading = useDelayedFlag(() => props.loadState !== "ready", SKELETON_DELAY_MS);
+  const showSkeleton = createMemo(
+    () => delayedLoading() && (props.loadState === "initial" || props.loadState === "switching"),
+  );
+  const holdEmpty = createMemo(() => props.loadState === "initial" && !delayedLoading());
+  const displayFolder = createMemo(() =>
+    props.loadState === "switching" && !showSkeleton() && props.loadedFolder ? props.loadedFolder : props.folder,
   );
 
-  const showSkeleton = createMemo(() => delayedLoading() && (props.switching || !props.loadedFolder));
-  const holdEmpty = createMemo(() => props.loading && !props.loadedFolder && !delayedLoading());
-  const displayFolder = createMemo(() =>
-    props.switching && !showSkeleton() && props.loadedFolder ? props.loadedFolder : props.folder,
-  );
-  const subagentCount = createMemo(() => props.sessions.filter((s) => s.isSubagent).length);
+  const subagentCount = createMemo(() => props.sessions.filter((session) => session.isSubagent).length);
   // Child sessions are already counted in their parent's subagentCost.
   const totalCost = createMemo(() =>
-    props.sessions.reduce((sum, s) => (s.parentSession ? sum : sum + totalCostOf(s)), 0),
+    props.sessions.reduce((sum, session) => (session.parentSession ? sum : sum + totalCostOf(session)), 0),
   );
 
   // Keep the selected subagent visible without re-filtering on ordinary selection changes.
-  const pinned = createMemo(() => {
+  const pinnedSubagent = createMemo(() => {
     if (showSubagents()) return undefined;
-    const sel = props.selected;
-    return props.sessions.find((s) => s.file === sel)?.isSubagent ? sel : undefined;
+    const selected = props.selected;
+    return props.sessions.find((session) => session.file === selected)?.isSubagent ? selected : undefined;
   });
 
-  const shown = createMemo(() => {
-    const q = query().trim().toLowerCase();
-    const pin = pinned();
-    const list = props.sessions.filter(
-      (s) =>
-        (showSubagents() || !s.isSubagent || s.file === pin) &&
-        (!q || s.title.toLowerCase().includes(q) || s.models.some((m) => m.toLowerCase().includes(q))),
-    );
-    return sort() === "cost" ? list.sort((a, b) => totalCostOf(b) - totalCostOf(a)) : list;
+  const filteredSessions = createMemo(() => {
+    const search = query().trim().toLowerCase();
+    const pinned = pinnedSubagent();
+    const visible = props.sessions.filter((session) => {
+      const includeByRole = showSubagents() || !session.isSubagent || session.file === pinned;
+      if (!includeByRole) return false;
+      if (!search) return true;
+      return (
+        session.title.toLowerCase().includes(search) ||
+        session.models.some((model) => model.toLowerCase().includes(search))
+      );
+    });
+    return sort() === "cost" ? visible.sort((a, b) => totalCostOf(b) - totalCostOf(a)) : visible;
+  });
+
+  const rows = createMemo<SessionListRow[]>(() => {
+    let previousBucket = "";
+    const groupByDay = sort() === "recent";
+    return filteredSessions()
+      .slice(0, limit())
+      .map((session) => {
+        if (!groupByDay) return { session };
+        const bucket = dayBucket(session.modified);
+        const heading = bucket !== previousBucket ? bucket : undefined;
+        previousBucket = bucket;
+        return { session, heading };
+      });
   });
 
   const changeSort = (next: Sort) => {
     setSort(next);
     localStorage.setItem(SORT_KEY, next);
   };
-
-  const rows = createMemo(() => {
-    let last = "";
-    const byDay = sort() === "recent";
-    return shown()
-      .slice(0, limit())
-      .map((s) => {
-        if (!byDay) return { s, heading: undefined };
-        const bucket = dayBucket(s.modified);
-        const heading = bucket !== last ? bucket : undefined;
-        last = bucket;
-        return { s, heading };
-      });
-  });
 
   createEffect(
     () => props.loadedFolder?.id,
@@ -116,11 +155,11 @@ export function SessionList(props: Props) {
   );
 
   createEffect(
-    () => ({ selected: props.selected, list: shown() }),
+    () => ({ selected: props.selected, list: filteredSessions() }),
     ({ selected, list }) => {
       if (!selected) return;
-      const idx = list.findIndex((s) => s.file === selected);
-      if (idx >= limit()) setLimit(idx + PAGE_SIZE);
+      const index = list.findIndex((session) => session.file === selected);
+      if (index >= limit()) setLimit(index + PAGE_SIZE);
     },
   );
 
@@ -131,27 +170,14 @@ export function SessionList(props: Props) {
     },
   );
 
+  useKeyboardSessionNav(filteredSessions, () => props.selected, props.onSelect);
+
   const onScroll = () => {
-    if (limit() < shown().length && listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 400) {
-      setLimit((n) => n + PAGE_SIZE);
+    const nearBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 400;
+    if (limit() < filteredSessions().length && nearBottom) {
+      setLimit((current) => current + PAGE_SIZE);
     }
   };
-
-  onSettled(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "j" && e.key !== "k") return;
-      const list = shown();
-      if (list.length === 0) return;
-      e.preventDefault();
-      const idx = list.findIndex((s) => s.file === props.selected);
-      const down = e.key === "ArrowDown" || e.key === "j";
-      const next = idx === -1 ? 0 : Math.max(0, Math.min(list.length - 1, idx + (down ? 1 : -1)));
-      props.onSelect(list[next].file);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
 
   return (
     <>
@@ -188,14 +214,14 @@ export function SessionList(props: Props) {
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" stroke-linecap="round" />
           </svg>
-          <input placeholder="Search sessions" value={query()} onInput={(e) => setQuery(e.currentTarget.value)} />
+          <input placeholder="Search sessions" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
         </div>
         <Show when={!showSkeleton() && subagentCount() > 0}>
           <label class={[shared.toggle, styles.filterToggle]}>
             <input
               type="checkbox"
               checked={showSubagents()}
-              onChange={(e) => setShowSubagents(e.currentTarget.checked)}
+              onChange={(event) => setShowSubagents(event.currentTarget.checked)}
             />
             <span class={shared.switch} />
             Show subagent runs <span class={shared.muted}>({subagentCount()})</span>
@@ -204,66 +230,83 @@ export function SessionList(props: Props) {
       </header>
 
       <div
-        class={[styles.sessionList, { [styles.isRefreshing]: delayedLoading() && !props.switching }]}
+        class={[styles.sessionList, { [styles.isRefreshing]: delayedLoading() && props.loadState === "refreshing" }]}
         ref={listEl}
         onScroll={onScroll}
       >
-        <Show
-          when={!showSkeleton()}
-          fallback={
-            <div class={styles.skeletonList} aria-hidden="true">
-              <div class={[styles.skelBar, styles.skelBucket]} />
-              {SKELETON_WIDTHS.map((width) => (
-                <div class={styles.skelRow}>
-                  <div class={[styles.skelBar, styles.skelTitle]} style={{ width: `${width}%` }} />
-                  <div class={[styles.skelBar, styles.skelMeta]} />
-                </div>
-              ))}
-            </div>
-          }
-        >
-          <Show when={!props.loading && shown().length === 0}>
+        <Show when={!showSkeleton()} fallback={<SessionListSkeleton />}>
+          <Show when={props.loadState === "ready" && filteredSessions().length === 0}>
             <div class={[shared.muted, shared.pad]}>No sessions</div>
           </Show>
-          <For each={rows()} keyed={(r) => r.s.file}>
+          <For each={rows()} keyed={(row) => row.session.file}>
             {(row) => (
-              <div>
-                <Show when={row().heading}>
-                  <div class={styles.bucket}>{row().heading}</div>
-                </Show>
-                <button
-                  class={[styles.session, { [styles.active]: row().s.file === props.selected, [styles.subagent]: row().s.isSubagent }]}
-                  onClick={() => props.onSelect(row().s.file)}
-                >
-                  <div class={styles.sessionTitle}>
-                    <Show when={row().s.isSubagent}>
-                      <span class={shared.tag}>{sessionTag(row().s)}</span>
-                    </Show>
-                    {row().s.title}
-                  </div>
-                  <div class={styles.sessionMeta}>
-                    <span class={styles.model}>{row().s.models[0] ?? "—"}</span>
-                    <Show when={row().s.models.length > 1}>
-                      <span class={shared.muted}>+{row().s.models.length - 1}</span>
-                    </Show>
-                    <span class={shared.dot} />
-                    <span title={row().s.subagentCost ? `+${formatCost(row().s.subagentCost)} in subagents` : undefined}>
-                      {formatCost(row().s.cost)}
-                      <Show when={row().s.subagentCost}>
-                        <span class={shared.muted}> +{formatCost(row().s.subagentCost)}</span>
-                      </Show>
-                    </span>
-                    <span class={shared.dot} />
-                    <span>{row().s.userMessages} msg</span>
-                    <span class={shared.spacer} />
-                    <span class={shared.muted}>{formatRelative(row().s.modified)}</span>
-                  </div>
-                </button>
-              </div>
+              <SessionRow
+                session={row().session}
+                heading={row().heading}
+                active={row().session.file === props.selected}
+                onSelect={props.onSelect}
+              />
             )}
           </For>
         </Show>
       </div>
     </>
+  );
+}
+
+function SessionRow(props: {
+  session: SessionSummary;
+  heading?: string;
+  active: boolean;
+  onSelect: (file: string) => void;
+}) {
+  return (
+    <div>
+      <Show when={props.heading}>
+        <div class={styles.bucket}>{props.heading}</div>
+      </Show>
+      <button
+        class={[styles.session, { [styles.active]: props.active, [styles.subagent]: props.session.isSubagent }]}
+        onClick={() => props.onSelect(props.session.file)}
+      >
+        <div class={styles.sessionTitle}>
+          <Show when={props.session.isSubagent}>
+            <span class={shared.tag}>{sessionTag(props.session)}</span>
+          </Show>
+          {props.session.title}
+        </div>
+        <div class={styles.sessionMeta}>
+          <span class={styles.model}>{props.session.models[0] ?? "—"}</span>
+          <Show when={props.session.models.length > 1}>
+            <span class={shared.muted}>+{props.session.models.length - 1}</span>
+          </Show>
+          <span class={shared.dot} />
+          <span title={props.session.subagentCost ? `+${formatCost(props.session.subagentCost)} in subagents` : undefined}>
+            {formatCost(props.session.cost)}
+            <Show when={props.session.subagentCost}>
+              <span class={shared.muted}> +{formatCost(props.session.subagentCost)}</span>
+            </Show>
+          </span>
+          <span class={shared.dot} />
+          <span>{props.session.userMessages} msg</span>
+          <span class={shared.spacer} />
+          <span class={shared.muted}>{formatRelative(props.session.modified)}</span>
+        </div>
+      </button>
+    </div>
+  );
+}
+
+function SessionListSkeleton() {
+  return (
+    <div class={styles.skeletonList} aria-hidden="true">
+      <div class={[styles.skelBar, styles.skelBucket]} />
+      {SKELETON_WIDTHS.map((width) => (
+        <div class={styles.skelRow}>
+          <div class={[styles.skelBar, styles.skelTitle]} style={{ width: `${width}%` }} />
+          <div class={[styles.skelBar, styles.skelMeta]} />
+        </div>
+      ))}
+    </div>
   );
 }
