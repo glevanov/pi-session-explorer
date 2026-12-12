@@ -293,7 +293,7 @@ function ToolGroup(props: { calls: ToolCallInfo[]; showTools: boolean }) {
       fallback={
         <div class={styles.toolSummary} title={props.calls.map((c) => c.name).join(", ")}>
           <span class={styles.toolDot} />
-          {props.calls.length} tool call{props.calls.length > 1 ? "s" : ""}
+          <span class={styles.toolNames}>{countByName(props.calls)}</span>
           <Show when={props.calls.some((c) => c.isError)}>
             <span class={styles.errBadge}>error</span>
           </Show>
@@ -303,6 +303,13 @@ function ToolGroup(props: { calls: ToolCallInfo[]; showTools: boolean }) {
       <ToolCalls calls={props.calls} />
     </Show>
   );
+}
+
+/** "read ×4 · bash ×3 · edit", in order of first use. */
+function countByName(calls: ToolCallInfo[]): string {
+  const counts = new Map<string, number>();
+  for (const c of calls) counts.set(c.name, (counts.get(c.name) ?? 0) + 1);
+  return [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(" · ");
 }
 
 function ToolCalls(props: { calls: ToolCallInfo[] }) {
