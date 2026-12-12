@@ -80,3 +80,7 @@ export function dayBucket(ts: number): string {
 export function sessionTag(s: SessionSummary): string {
   return s.name?.split("-")[1] ?? (s.isSubagent ? "subagent" : "fork");
 }
+
+export function truncate(text: string, maxLength: number): string {
+  return text.length > maxLength ? text.slice(0, maxLength - 1) + "…" : text;
+}
