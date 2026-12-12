@@ -45,7 +45,18 @@ export type Item =
       durationMs?: number;
       error?: string;
     }
-  | { kind: "note"; id: string; ts: number; label: string; text: string; tone?: "warn"; minor?: boolean };
+  | { kind: "note"; id: string; ts: number; label: string; text: string; tone?: "warn"; minor?: boolean }
+  | {
+      kind: "marker";
+      id: string;
+      ts: number;
+      event: "model" | "compaction";
+      label: string;
+      value: string;
+      title?: string;
+      /** Expandable details, e.g. the compaction summary. */
+      body?: string;
+    };
 
 export interface ModelUsage {
   model: string;

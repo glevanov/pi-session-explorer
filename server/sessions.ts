@@ -415,6 +415,7 @@ function buildItems(pathEntries: Entry[]): Item[] {
   let turnStart = 0;
   const calls = new Map<string, ToolCallInfo>();
   let seenMessage = false;
+  let lastModel: string | undefined;
 
   const note = (e: Entry, label: string, text: string, opts: { tone?: "warn"; minor?: boolean } = {}) => {
     turn = undefined;
@@ -438,6 +439,7 @@ function buildItems(pathEntries: Entry[]): Item[] {
             items.push(turn);
             if (!turnStart) turnStart = ts(e);
           }
+          lastModel = `${m.provider}/${m.model}`;
           const model = shortModel(m.model ?? "unknown");
           if (!turn.models.includes(model)) turn.models.push(model);
           turn.cost += costOf(m.usage);
@@ -469,14 +471,39 @@ function buildItems(pathEntries: Entry[]): Item[] {
         if (e.display) note(e, e.customType ?? "Extension", textOf(e.content), { minor: true });
         break;
       case "compaction":
-        note(e, `Compacted ${Math.round((e.tokensBefore ?? 0) / 1000)}k tokens`, e.summary ?? "", { tone: "warn" });
+        turn = undefined;
+        items.push({
+          kind: "marker",
+          id: e.id,
+          ts: ts(e),
+          event: "compaction",
+          label: "Context compacted",
+          value: `${Math.round((e.tokensBefore ?? 0) / 1000)}k tokens`,
+          body: e.summary ?? "",
+        });
         break;
       case "branch_summary":
         note(e, "Branch summary", e.summary ?? "", { tone: "warn" });
         break;
-      case "model_change":
-        if (seenMessage) note(e, "Model switched", `${e.provider}/${e.modelId}`, { minor: true });
+      case "model_change": {
+        if (!seenMessage) break;
+        turn = undefined;
+        // Cycling through models back to back only matters for the final pick.
+        const last = items.at(-1);
+        if (last?.kind === "marker" && last.event === "model") items.pop();
+        const key = `${e.provider}/${e.modelId}`;
+        if (key === lastModel) break;
+        items.push({
+          kind: "marker",
+          id: e.id,
+          ts: ts(e),
+          event: "model",
+          label: "Switched to",
+          value: shortModel(e.modelId ?? "unknown"),
+          title: key,
+        });
         break;
+      }
     }
   }
   return items;

@@ -179,6 +179,7 @@ function SessionHeader(props: { detail: SessionDetail; sessions: SessionSummary[
 
 type Note = Extract<Item, { kind: "note" }>;
 type Assistant = Extract<Item, { kind: "assistant" }>;
+type Marker = Extract<Item, { kind: "marker" }>;
 
 function NoteGroup(props: { notes: Note[]; showTools: boolean }) {
   return (
@@ -202,6 +203,7 @@ function ItemView(props: { item: Item; showTools: boolean }) {
     <Switch>
       <Match when={props.item.kind === "user" && props.item}>{(item) => <UserMessage item={item()} />}</Match>
       <Match when={props.item.kind === "note" && props.item}>{(item) => <NoteView item={item()} />}</Match>
+      <Match when={props.item.kind === "marker" && props.item}>{(item) => <MarkerView item={item()} />}</Match>
       <Match when={props.item.kind === "assistant" && props.item}>
         {(item) => <AssistantMessage item={item()} showTools={props.showTools} />}
       </Match>
@@ -235,6 +237,29 @@ function NoteView(props: { item: Note }) {
       </summary>
       <Markdown text={props.item.text} class={styles.noteBody} />
     </details>
+  );
+}
+
+function MarkerView(props: { item: Marker }) {
+  const line = () => (
+    <>
+      <span class={styles.markerIcon}>{props.item.event === "model" ? "⇄" : "⇣"}</span>
+      {props.item.label}
+      <span class={styles.markerValue} title={props.item.title}>
+        {props.item.value}
+      </span>
+      <span class={shared.muted}>{formatTime(props.item.ts)}</span>
+    </>
+  );
+  return (
+    <Show when={props.item.body} fallback={<div class={[styles.marker, styles[props.item.event]]}>{line()}</div>}>
+      {(body) => (
+        <details class={[styles.marker, styles[props.item.event]]}>
+          <summary>{line()}</summary>
+          <Markdown text={body()} class={styles.markerBody} />
+        </details>
+      )}
+    </Show>
   );
 }
 
