@@ -1,16 +1,16 @@
 import { createEffect, createSignal, type Accessor } from "solid-js";
 import type { FolderInfo, SessionDetail, SessionSummary } from "../shared/types.ts";
 
-async function get<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(await res.text());
-  return res.json() as Promise<T>;
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(await response.text());
+  return response.json() as Promise<T>;
 }
 
 export const api = {
-  folders: () => get<{ root: string; folders: FolderInfo[] }>("/api/folders"),
-  sessions: (folder: string) => get<SessionSummary[]>(`/api/sessions?folder=${encodeURIComponent(folder)}`),
-  session: (file: string) => get<SessionDetail>(`/api/session?file=${encodeURIComponent(file)}`),
+  folders: () => fetchJson<{ root: string; folders: FolderInfo[] }>("/api/folders"),
+  sessions: (folder: string) => fetchJson<SessionSummary[]>(`/api/sessions?folder=${encodeURIComponent(folder)}`),
+  session: (file: string) => fetchJson<SessionDetail>(`/api/session?file=${encodeURIComponent(file)}`),
 };
 
 export interface Loadable<T> {
@@ -35,7 +35,7 @@ export function createFetch<T>(
         return;
       }
       let cancelled = false;
-      setState((s) => ({ ...s, loading: true, error: undefined }));
+      setState((prev) => ({ ...prev, loading: true, error: undefined }));
       load(key).then(
         (data) => !cancelled && setState({ data, key, loading: false }),
         (err: unknown) => !cancelled && setState({ error: String(err), loading: false }),

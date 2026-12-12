@@ -1,3 +1,3 @@
-export function prettyPath(p: string): string {
-  return p.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
+export function prettyPath(filePath: string): string {
+  return filePath.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
 }

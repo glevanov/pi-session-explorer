@@ -7,42 +7,42 @@ export function formatCost(cost: number): string {
   return `$${Math.round(cost).toLocaleString()}`;
 }
 
-export function formatTokens(n: number): string {
-  if (n < 1000) return String(n);
-  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
-  return `${(n / 1_000_000).toFixed(1)}M`;
+export function formatTokens(count: number): string {
+  if (count < 1000) return String(count);
+  if (count < 1_000_000) return `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`;
+  return `${(count / 1_000_000).toFixed(1)}M`;
 }
 
 export function formatDuration(ms: number): string {
-  const s = Math.round(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  if (h < 48) return `${h}h ${m % 60}m`;
-  return `${Math.round(h / 24)}d`;
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h ${minutes % 60}m`;
+  return `${Math.round(hours / 24)}d`;
 }
 
-const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const relativeTimeFormat = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 
-export function formatRelative(ts: number): string {
-  const diff = (ts - Date.now()) / 1000;
-  const abs = Math.abs(diff);
-  if (abs < 60) return "just now";
-  if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
-  if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
-  if (abs < 86400 * 7) return rtf.format(Math.round(diff / 86400), "day");
-  return formatDate(ts);
+export function formatRelative(timestamp: number): string {
+  const diffSeconds = (timestamp - Date.now()) / 1000;
+  const absSeconds = Math.abs(diffSeconds);
+  if (absSeconds < 60) return "just now";
+  if (absSeconds < 3600) return relativeTimeFormat.format(Math.round(diffSeconds / 60), "minute");
+  if (absSeconds < 86400) return relativeTimeFormat.format(Math.round(diffSeconds / 3600), "hour");
+  if (absSeconds < 86400 * 7) return relativeTimeFormat.format(Math.round(diffSeconds / 86400), "day");
+  return formatDate(timestamp);
 }
 
-export function formatDate(ts: number): string {
-  const d = new Date(ts);
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric" });
+export function formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric" });
 }
 
-export function formatDateTime(ts: number): string {
-  return new Date(ts).toLocaleString(undefined, {
+export function formatDateTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleString(undefined, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -50,35 +50,35 @@ export function formatDateTime(ts: number): string {
   });
 }
 
-export function formatTime(ts: number): string {
-  return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+export function formatTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function dayBucket(ts: number): string {
-  const d = new Date(ts);
+export function dayBucket(timestamp: number): string {
+  const date = new Date(timestamp);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const day = new Date(d);
+  const day = new Date(date);
   day.setHours(0, 0, 0, 0);
   const diffDays = Math.round((today.getTime() - day.getTime()) / 86400000);
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
-  return d.toLocaleDateString(undefined, {
+  if (diffDays < 7) return date.toLocaleDateString(undefined, { weekday: "long" });
+  return date.toLocaleDateString(undefined, {
     month: "long",
-    year: d.getFullYear() === today.getFullYear() ? undefined : "numeric",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
   });
 }
 
 /** Short label for a subagent or forked session, e.g. "worker" from "subagent-worker-1". */
-export function sessionTag(s: SessionSummary): string {
-  return s.name?.split("-")[1] ?? (s.isSubagent ? "subagent" : "fork");
+export function sessionTag(session: SessionSummary): string {
+  return session.name?.split("-")[1] ?? (session.isSubagent ? "subagent" : "fork");
 }
 
 export function truncate(text: string, maxLength: number): string {
