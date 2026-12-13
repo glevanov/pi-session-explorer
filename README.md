@@ -27,3 +27,7 @@ Formatted Markdown requires Chrome 146+ or Firefox 148+. Browsers without `Eleme
 - Shows only the active branch of each session; thinking blocks are hidden.
 - `↑`/`↓` or `j`/`k` move between sessions.
 - The **Usage** tab shows cost and token stats per period and model. Sessions are counted by creation date; forks count only their own messages, and subagent cost reported by the parent is used only when the subagent's session file is missing. Alternative model spellings are mapped in `src/modelAliases.ts`.
+
+## License
+
+[MIT](LICENSE). Distribute `dist/LICENSE` and `dist/THIRD-PARTY-LICENSES.md` with the built app.
