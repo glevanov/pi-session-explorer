@@ -195,11 +195,11 @@ export function SessionList(props: Props) {
             </Show>
           </Show>
           <span class={shared.spacer} />
-          <div class={styles.sortToggle} role="group" aria-label="Sort sessions">
+          <div class={shared.segmented} role="group" aria-label="Sort sessions">
             <For each={["recent", "cost"] as const}>
               {(option) => (
                 <button
-                  class={{ [styles.sortActive]: sort() === option }}
+                  class={{ [shared.segmentedActive]: sort() === option }}
                   aria-pressed={sort() === option ? "true" : "false"}
                   onClick={() => changeSort(option)}
                 >
