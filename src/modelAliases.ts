@@ -1,8 +1,10 @@
+import type { ModelAliases } from "../shared/types.ts";
+
 /**
  * Recorded model name → canonical name. Fireworks writes "p" for "." ("v4p1"), GitHub Copilot
  * writes "4.7" for Anthropic's "4-7", and dated snapshots ("-1017") fold into the base model.
  */
-const MODEL_ALIASES: Record<string, string> = {
+const MODEL_ALIASES: ModelAliases = {
   "deepseek-v4-flash-0731": "deepseek-v4-flash",
   "deepseek-v4-pro-0813": "deepseek-v4-pro",
   "deepseek-v4p1-flash": "deepseek-v4.1-flash",
@@ -18,4 +20,7 @@ const MODEL_ALIASES: Record<string, string> = {
   "claude-opus-4.7": "claude-opus-4-7",
 };
 
-export const canonicalModel = (name: string): string => MODEL_ALIASES[name] ?? name;
+export function canonicalModel(name: string, aliases?: ModelAliases): string {
+  if (aliases && Object.hasOwn(aliases, name)) return aliases[name];
+  return Object.hasOwn(MODEL_ALIASES, name) ? MODEL_ALIASES[name] : name;
+}

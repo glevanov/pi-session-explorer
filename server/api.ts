@@ -1,7 +1,18 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ModelAliases, UsageResponse } from "../shared/types.ts";
+import { loadModelAliases } from "./modelAliases.ts";
 import { SESSIONS_ROOT, getSession, listFolders, listSessions, listUsage } from "./sessions.ts";
 
-export async function handleApi(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+export function createApi() {
+  const modelAliases = loadModelAliases();
+  return (req: IncomingMessage, res: ServerResponse) => handleApi(req, res, modelAliases);
+}
+
+async function handleApi(
+  req: IncomingMessage,
+  res: ServerResponse,
+  modelAliases: Promise<ModelAliases>,
+): Promise<boolean> {
   const url = new URL(req.url ?? "/", "http://localhost");
   if (!url.pathname.startsWith("/api/")) return false;
 
@@ -12,7 +23,10 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
     } else if (url.pathname === "/api/sessions") {
       body = await listSessions(url.searchParams.get("folder") ?? "");
     } else if (url.pathname === "/api/usage") {
-      body = await listUsage(url.searchParams.get("folder") ?? "");
+      body = {
+        records: await listUsage(url.searchParams.get("folder") ?? ""),
+        modelAliases: await modelAliases,
+      } satisfies UsageResponse;
     } else if (url.pathname === "/api/session") {
       body = await getSession(url.searchParams.get("file") ?? "");
     } else {

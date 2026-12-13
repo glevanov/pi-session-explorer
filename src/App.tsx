@@ -126,7 +126,8 @@ export function App() {
       <Show when={isUsage()}>
         <main class={[styles.pane, styles.mainPane]}>
           <Dashboard
-            records={usageReq().key === usageFolderId() ? (usageReq().data ?? []) : []}
+            records={usageReq().key === usageFolderId() ? (usageReq().data?.records ?? []) : []}
+            modelAliases={usageReq().data?.modelAliases}
             scope={usageScope()}
             loading={usageReq().loading}
             error={usageReq().error}

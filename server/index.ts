@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleApi } from "./api.ts";
+import { createApi } from "./api.ts";
 
 const SELF = fileURLToPath(import.meta.url);
 const DIST_DIR = path.dirname(SELF);
@@ -70,6 +70,7 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse) 
 
 const host = process.env.HOST ?? "127.0.0.1";
 const port = parsePort(process.argv.slice(2));
+const handleApi = createApi();
 
 const server = http.createServer((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {

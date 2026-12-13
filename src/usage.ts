@@ -1,4 +1,4 @@
-import type { ModelTotals, UsageRecord } from "../shared/types.ts";
+import type { ModelAliases, ModelTotals, UsageRecord } from "../shared/types.ts";
 import { canonicalModel } from "./modelAliases.ts";
 
 export type Range = "day" | "last7" | "week" | "last30" | "month" | "year" | "all";
@@ -51,8 +51,8 @@ const WEEK_START = (() => {
   return 1;
 })();
 
-const modelKey = (totals: ModelTotals, mergeProviders: boolean) =>
-  mergeProviders ? canonicalModel(totals.model) : `${totals.provider}/${canonicalModel(totals.model)}`;
+const modelKey = (provider: string, model: string, mergeProviders: boolean) =>
+  mergeProviders ? model : `${provider}/${model}`;
 
 export const tokensOf = (totals: Pick<ModelTotals, "input" | "output" | "cacheRead" | "cacheWrite">) =>
   totals.input + totals.output + totals.cacheRead + totals.cacheWrite;
@@ -147,7 +147,11 @@ export function inPeriod(records: UsageRecord[], start: Date, end: Date): UsageR
   return records.filter((record) => record.created >= from && record.created < to);
 }
 
-export function summarize(records: UsageRecord[], mergeProviders: boolean): { totals: Totals; models: ModelRow[] } {
+export function summarize(
+  records: UsageRecord[],
+  mergeProviders: boolean,
+  modelAliases?: ModelAliases,
+): { totals: Totals; models: ModelRow[] } {
   const totals: Totals = {
     cost: 0,
     subagentCost: 0,
@@ -173,12 +177,13 @@ export function summarize(records: UsageRecord[], mergeProviders: boolean): { to
       totals.cacheRead += usage.cacheRead;
       totals.cacheWrite += usage.cacheWrite;
 
-      const key = modelKey(usage, mergeProviders);
+      const model = canonicalModel(usage.model, modelAliases);
+      const key = modelKey(usage.provider, model, mergeProviders);
       let row = byModel.get(key);
       if (!row) {
         row = {
           key,
-          model: canonicalModel(usage.model),
+          model,
           provider: "",
           cost: 0,
           input: 0,
@@ -221,6 +226,7 @@ export function buildBuckets(
   end: Date,
   metric: "cost" | "tokens",
   mergeProviders: boolean,
+  modelAliases?: ModelAliases,
 ): Bucket[] {
   const unit = bucketUnit(range, grouping);
   const buckets: Bucket[] = [];
@@ -234,7 +240,8 @@ export function buildBuckets(
     const bucket = buckets[index];
     for (const usage of record.models) {
       const value = metric === "cost" ? usage.cost : tokensOf(usage);
-      const key = modelKey(usage, mergeProviders);
+      const model = canonicalModel(usage.model, modelAliases);
+      const key = modelKey(usage.provider, model, mergeProviders);
       bucket.valuesByModel.set(key, (bucket.valuesByModel.get(key) ?? 0) + value);
       bucket.total += value;
     }

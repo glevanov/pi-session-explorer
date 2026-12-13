@@ -51,6 +51,13 @@ export interface UsageRecord {
   models: ModelTotals[];
 }
 
+export type ModelAliases = Record<string, string>;
+
+export interface UsageResponse {
+  records: UsageRecord[];
+  modelAliases: ModelAliases;
+}
+
 export interface ToolCallInfo {
   name: string;
   summary: string;

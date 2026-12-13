@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import type { UsageRecord } from "../shared/types.ts";
+import type { ModelAliases, UsageRecord } from "../shared/types.ts";
 import { formatCost, formatTokens } from "./format.ts";
 import {
   RANGES,
@@ -63,6 +63,7 @@ function seriesColor(index: number): string {
 
 interface Props {
   records: UsageRecord[];
+  modelAliases?: ModelAliases;
   scope: string;
   loading: boolean;
   error?: string;
@@ -78,7 +79,7 @@ export function Dashboard(props: Props) {
   const earliest = createMemo(() => props.records.reduce((min, record) => Math.min(min, record.created), Date.now()));
   const bounds = createMemo(() => periodBounds(range(), offset(), grouping(), earliest()));
   const periodRecords = createMemo(() => inPeriod(props.records, bounds().start, bounds().end));
-  const current = createMemo(() => summarize(periodRecords(), mergeProviders()));
+  const current = createMemo(() => summarize(periodRecords(), mergeProviders(), props.modelAliases));
   const previous = createMemo(() => {
     const { start, previousStart } = bounds();
     const records = previousStart ? inPeriod(props.records, previousStart, start) : [];
@@ -97,7 +98,16 @@ export function Dashboard(props: Props) {
   const colorOf = (key: string) => seriesColor(colorIndex().get(key) ?? 0);
 
   const buckets = createMemo(() =>
-    buildBuckets(periodRecords(), range(), grouping(), bounds().start, bounds().end, metric(), mergeProviders()),
+    buildBuckets(
+      periodRecords(),
+      range(),
+      grouping(),
+      bounds().start,
+      bounds().end,
+      metric(),
+      mergeProviders(),
+      props.modelAliases,
+    ),
   );
 
   const chooseRange = (next: Range) => {
