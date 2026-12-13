@@ -133,7 +133,7 @@ class Generator {
   }
 
   #activeModels(time: number): ModelSpec[] {
-    const monthsAgo = Math.min((this.#now - time) / MONTH, this.#months);
+    const monthsAgo = Math.max(0, Math.min((this.#now - time) / MONTH, this.#months));
     return MODELS.filter((model) => monthsAgo <= model.activeMonths[0] && monthsAgo >= model.activeMonths[1]);
   }
 
