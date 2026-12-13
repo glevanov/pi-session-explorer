@@ -28,7 +28,7 @@
   --danger-bg: rgb(210 15 57 / 0.08);
   --shadow: 0 1px 2px rgb(76 79 105 / 0.08), 0 4px 16px rgb(76 79 105 / 0.06);
   --radius: 10px;
-  /* Chart series: accents ordered for contrast; the last (overlay0) is shared by minor models. */
+  /* All 14 accents, ordered so neighbours contrast. Dashboard.tsx derives further shades. */
   --series-0: #8839ef;
   --series-1: #1e66f5;
   --series-2: #fe640b;
@@ -43,7 +43,6 @@
   --series-11: #e64553;
   --series-12: #209fb5;
   --series-13: #dc8a78;
-  --series-14: #9ca0b0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -85,7 +84,6 @@
     --series-11: #eba0ac;
     --series-12: #74c7ec;
     --series-13: #f5e0dc;
-    --series-14: #6c7086;
   }
 }
 

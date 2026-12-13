@@ -8,8 +8,6 @@ type Unit = "hour" | "day" | "week" | "month" | "year";
 export const RANGES: Range[] = ["day", "last7", "week", "last30", "month", "year", "all"];
 /** Days in each rolling range, which ends today. */
 const ROLLING_DAYS: Partial<Record<Range, number>> = { last7: 7, last30: 30 };
-/** Number of `--series-N` colours in styles.css. */
-export const SERIES_COLORS = 15;
 
 export interface ModelRow extends ModelTotals {
   key: string;

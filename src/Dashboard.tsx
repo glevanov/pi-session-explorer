@@ -3,7 +3,6 @@ import type { UsageRecord } from "../shared/types.ts";
 import { formatCost, formatTokens } from "./format.ts";
 import {
   RANGES,
-  SERIES_COLORS,
   buildBuckets,
   inPeriod,
   niceMax,
@@ -51,8 +50,16 @@ function stored<Value extends string>(key: string, options: readonly Value[], fa
   return value && options.includes(value) ? value : fallback;
 }
 
-const TAIL_COLOR = SERIES_COLORS - 1;
-const seriesColor = (index: number) => `var(--series-${index})`;
+/** Number of `--series-N` accents in styles.css. */
+const ACCENTS = 14;
+/** After the plain accents, reuse them mixed toward the text, then the background colour. */
+const SHADES = ["", "var(--text) 40%", "var(--bg-elev) 45%"];
+
+function seriesColor(index: number): string {
+  const accent = `var(--series-${index % ACCENTS})`;
+  const shade = SHADES[Math.floor(index / ACCENTS) % SHADES.length];
+  return shade ? `color-mix(in oklch, ${accent}, ${shade})` : accent;
+}
 
 interface Props {
   records: UsageRecord[];
@@ -78,16 +85,16 @@ export function Dashboard(props: Props) {
     return records.length ? summarize(records, false).totals : undefined;
   });
 
-  // Rank by the larger of cost share and token share so both splits get distinct colours.
+  // Rank by the larger of cost and token share so the biggest models get the plain accents.
   const colorIndex = createMemo(() => {
     const { models, totals } = current();
     const totalTokens = tokensOf(totals);
     const share = (model: ModelRow) =>
       Math.max(model.cost / (totals.cost || 1), model.tokens / (totalTokens || 1));
-    const ranked = [...models].sort((left, right) => share(right) - share(left)).slice(0, TAIL_COLOR);
+    const ranked = [...models].sort((left, right) => share(right) - share(left));
     return new Map(ranked.map((model, index) => [model.key, index]));
   });
-  const colorOf = (key: string) => seriesColor(colorIndex().get(key) ?? TAIL_COLOR);
+  const colorOf = (key: string) => seriesColor(colorIndex().get(key) ?? 0);
 
   const buckets = createMemo(() =>
     buildBuckets(periodRecords(), range(), grouping(), bounds().start, bounds().end, metric(), mergeProviders()),
