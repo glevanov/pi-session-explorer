@@ -18,8 +18,10 @@ interface Route {
 
 function readRoute(): Route {
   const params = new URLSearchParams(location.hash.slice(1));
+  const view = params.get("view");
+  const isSessions = view === "sessions" || (view !== "usage" && (params.has("folder") || params.has("session")));
   return {
-    view: params.get("view") === "usage" ? "usage" : "sessions",
+    view: isSessions ? "sessions" : "usage",
     folder: params.get("folder") ?? undefined,
     session: params.get("session") ?? undefined,
   };
@@ -27,7 +29,7 @@ function readRoute(): Route {
 
 function writeRoute(route: Route) {
   const params = new URLSearchParams();
-  if (route.view === "usage") params.set("view", "usage");
+  params.set("view", route.view);
   if (route.folder) params.set("folder", route.folder);
   if (route.session) params.set("session", route.session);
   location.hash = params.toString();
@@ -36,8 +38,8 @@ function writeRoute(route: Route) {
 const selectSession = (file: string) => writeRoute({ view: "sessions", folder: file.split("/")[0], session: file });
 
 const VIEWS: { view: View; label: string }[] = [
-  { view: "sessions", label: "Sessions" },
   { view: "usage", label: "Usage" },
+  { view: "sessions", label: "Sessions" },
 ];
 
 export function App() {
@@ -87,8 +89,9 @@ export function App() {
   };
   const usageScope = () => {
     const folderId = usageFolderId();
-    if (!folderId) return "All folders";
-    return folderList().find((folder) => folder.id === folderId)?.label ?? "…";
+    if (!folderId) return { title: "All folders", subtitle: `${folderList().length} folders` };
+    const folder = folderList().find((candidate) => candidate.id === folderId);
+    return { title: folder?.label.split("/").pop() ?? "…", subtitle: folder?.label ?? "" };
   };
   const selectFolder = (folderId: string) => writeRoute({ view: route().view, folder: folderId || undefined });
 
@@ -128,7 +131,8 @@ export function App() {
           <Dashboard
             records={usageReq().key === usageFolderId() ? (usageReq().data?.records ?? []) : []}
             modelAliases={usageReq().data?.modelAliases}
-            scope={usageScope()}
+            title={usageScope().title}
+            subtitle={usageScope().subtitle}
             loading={usageReq().loading}
             error={usageReq().error}
           />

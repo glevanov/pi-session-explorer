@@ -64,7 +64,8 @@ function seriesColor(index: number): string {
 interface Props {
   records: UsageRecord[];
   modelAliases?: ModelAliases;
-  scope: string;
+  title: string;
+  subtitle: string;
   loading: boolean;
   error?: string;
 }
@@ -136,8 +137,8 @@ export function Dashboard(props: Props) {
     <div class={styles.dashboard}>
       <header class={styles.toolbar}>
         <div>
-          <h2>Usage</h2>
-          <div class={[shared.muted, shared.small]}>{props.scope}</div>
+          <h2>{props.title}</h2>
+          <div class={[shared.muted, shared.small]}>{props.subtitle}</div>
         </div>
         <span class={shared.spacer} />
         <label class={shared.toggle} title="Combine the same model served by different providers">
