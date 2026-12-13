@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:mock": "node mocks/dev.ts",
+    "screenshots": "sh scripts/screenshots.sh",
     "build": "vite build && vite build --ssr server/index.ts && node -e \"require('node:fs').copyFileSync('LICENSE', 'dist/LICENSE')\"",
     "start": "node dist/server.mjs",
     "install:bin": "sh scripts/install.sh",
