@@ -1,36 +1,40 @@
 # pi-session-explorer
 
-Local, read-only web UI for browsing [pi](https://github.com/earendil-works/pi) sessions.
+A local, read-only web app for browsing [pi](https://github.com/earendil-works/pi) conversations and tracking token usage and cost by model.
+
+## Quick start
+
+You'll need Node.js and pnpm.
 
 ```sh
+# install project dependencies
 pnpm install
-pnpm dev        # http://localhost:5199
-```
-
-To build a self-contained `dist/` that runs with plain Node (no `node_modules` needed at runtime):
-
-```sh
-pnpm build
-node dist/server.mjs        # http://localhost:5199 (override with --port or PORT)
-```
-
-To build and install it as a local `pse` command (`~/.local/bin/pse`, assets in `~/.local/share/pi-session-explorer`):
-
-```sh
+# create launcher
 pnpm install:bin
-pse                         # http://localhost:5199 (override with --port or PORT)
+# start app
+pse
 ```
 
-Formatted Markdown requires Chrome 146+ or Firefox 148+. Browsers without `Element.setHTML()` display Markdown as plain text.
+Open [http://localhost:5199](http://localhost:5199). To use a different port, run `pse --port 5200` or set `PORT`.
 
-- Reads `~/.pi/agent/sessions` (honours `PI_CODING_AGENT_SESSION_DIR` / `PI_CODING_AGENT_DIR`).
-- Shows only the active branch of each session; thinking blocks are hidden.
-- `↑`/`↓` or `j`/`k` move between sessions.
-- The **Usage** tab shows cost and token stats per period and model. Sessions are counted by creation date; forks count only their own messages, and subagent cost reported by the parent is used only when the subagent's session file is missing.
+## Installer
+Install script builds app to a plain JS files, which can be run with `node`, and registers a bin.
+
+The installer puts `pse` in `~/.local/bin` by default.
+App files are installed under `$XDG_DATA_HOME/pi-session-explorer`, or `~/.local/share/pi-session-explorer` if `XDG_DATA_HOME` is unset.
+
+## Configuration
+
+### Session directory
+
+The explorer reads `~/.pi/agent/sessions` by default.
+Set `PI_CODING_AGENT_SESSION_DIR` to use a different session directory, or set `PI_CODING_AGENT_DIR` to use the `sessions` subdirectory of another pi agent directory.
+If both are set, `PI_CODING_AGENT_SESSION_DIR` takes precedence.
 
 ### Model aliases
 
-The Usage dashboard includes common aliases in `src/modelAliases.ts`. To add or override aliases without rebuilding, create `~/.config/pi-session-explorer/model-aliases.json` (or `$XDG_CONFIG_HOME/pi-session-explorer/model-aliases.json` if set):
+The **Usage** tab uses [built-in model aliases](src/modelAliases.ts) to group model IDs.
+To add or override aliases without rebuilding, create `~/.config/pi-session-explorer/model-aliases.json` (or `$XDG_CONFIG_HOME/pi-session-explorer/model-aliases.json` if `XDG_CONFIG_HOME` is set):
 
 ```json
 {
@@ -38,7 +42,11 @@ The Usage dashboard includes common aliases in `src/modelAliases.ts`. To add or 
 }
 ```
 
-Keys are exact model IDs as recorded in sessions, without the provider; values are the final model IDs to group by. Aliases apply even when **Merge providers** is off. Restart the server after editing the file. A missing file is ignored; an invalid or unreadable file logs a warning and leaves the built-in aliases in effect.
+Keys are exact model IDs as recorded in sessions, without the provider.
+Values are the final model IDs to group by.
+Aliases apply even when **Merge providers** is off.
+Restart the server after editing the file.
+A missing file is ignored; an invalid or unreadable file logs a warning and leaves the built-in aliases in effect.
 
 ## License
 
