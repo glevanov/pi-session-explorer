@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.28.0",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "node mocks/dev.ts",
     "build": "vite build && vite build --ssr server/index.ts && node -e \"require('node:fs').copyFileSync('LICENSE', 'dist/LICENSE')\"",
     "start": "node dist/server.mjs",
     "install:bin": "sh scripts/install.sh",
