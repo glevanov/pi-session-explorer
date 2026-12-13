@@ -1,13 +1,59 @@
 import path from "node:path";
-import type { SessionSummary } from "../shared/types.ts";
+import type { ModelTotals, SessionSummary, SubagentRun } from "../shared/types.ts";
 import {
   entryTimestamp,
   extractCost,
   extractText,
   shortModelName,
+  type RawUsage,
   type SessionEntry,
   type SessionHeaderEntry,
+  type SubagentDetails,
 } from "./jsonl.ts";
+
+function addUsage(
+  byModel: Map<string, ModelTotals>,
+  provider: string,
+  model: string,
+  usage: RawUsage | undefined,
+  messages: number,
+): void {
+  const key = `${provider}/${model}`;
+  let totals = byModel.get(key);
+  if (!totals) {
+    totals = { provider, model, cost: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, messages: 0 };
+    byModel.set(key, totals);
+  }
+  totals.cost += extractCost(usage);
+  totals.input += usage?.input ?? 0;
+  totals.output += usage?.output ?? 0;
+  totals.cacheRead += usage?.cacheRead ?? 0;
+  totals.cacheWrite += usage?.cacheWrite ?? 0;
+  totals.messages += messages;
+}
+
+const THINKING_SUFFIX = /:(off|minimal|low|medium|high|xhigh|max)$/;
+
+function subagentRuns(details: SubagentDetails | undefined, folder: string): SubagentRun[] {
+  const completed = (details?.completions ?? []).flatMap((completion) => completion.results ?? []);
+  return [...(details?.results ?? []), ...completed].map((result) => {
+    const fullModel = result.model ?? "unknown";
+    const providerEnd = fullModel.indexOf("/");
+    // Session files may have been recorded under another home directory; match within the folder.
+    const sessionFile = result.sessionFile?.match(/\/sessions\/[^/]+\/(.+)$/)?.[1];
+    return {
+      provider: providerEnd === -1 ? "" : fullModel.slice(0, providerEnd),
+      model: shortModelName(fullModel).replace(THINKING_SUFFIX, ""),
+      cost: result.usage?.cost ?? 0,
+      input: result.usage?.input ?? 0,
+      output: result.usage?.output ?? 0,
+      cacheRead: result.usage?.cacheRead ?? 0,
+      cacheWrite: result.usage?.cacheWrite ?? 0,
+      messages: result.usage?.turns ?? 0,
+      sessionFile: sessionFile && path.join(folder, sessionFile),
+    };
+  });
+}
 
 function resolveParentSession(
   relPath: string,
@@ -44,14 +90,22 @@ export function summarizeSession(
   let assistantMessages = 0;
   let toolCalls = 0;
   const modelCounts = new Map<string, number>();
+  const usageByModel = new Map<string, ModelTotals>();
+  const runs: SubagentRun[] = [];
+  const headerTime = entryTimestamp(header);
+  const folder = relPath.split(path.sep)[0];
 
   for (const entry of entries) {
+    // Forks copy their parent's entries with the original timestamps.
+    const timestamp = entryTimestamp(entry);
+    const copied = timestamp > 0 && timestamp < headerTime;
     if (entry.type === "session_info" && typeof entry.name === "string") {
       name = entry.name || undefined;
-    } else if (entry.type === "usage") {
-      cost += extractCost(entry.usage);
-    } else if ((entry.type === "compaction" || entry.type === "branch_summary") && entry.usage) {
-      cost += extractCost(entry.usage);
+    } else if (entry.type === "usage" || entry.type === "compaction" || entry.type === "branch_summary") {
+      if (entry.usage && !copied) {
+        cost += extractCost(entry.usage);
+        addUsage(usageByModel, "", entry.type, entry.usage, 0);
+      }
     } else if (entry.type === "message" && entry.message) {
       const message = entry.message;
       if (message.role === "user") {
@@ -61,14 +115,18 @@ export function summarizeSession(
         }
       } else if (message.role === "assistant") {
         assistantMessages++;
-        cost += extractCost(message.usage);
         const model = shortModelName(message.model ?? "unknown");
+        if (!copied) {
+          cost += extractCost(message.usage);
+          addUsage(usageByModel, message.provider ?? "", model, message.usage, 1);
+        }
         modelCounts.set(model, (modelCounts.get(model) ?? 0) + 1);
         if (Array.isArray(message.content)) {
           toolCalls += message.content.filter((block) => block?.type === "toolCall").length;
         }
-      } else if (message.role === "toolResult" && message.usage) {
+      } else if (message.role === "toolResult" && message.usage && !copied) {
         nestedCost += extractCost(message.usage);
+        runs.push(...subagentRuns(message.details, folder));
       }
     }
   }
@@ -81,11 +139,13 @@ export function summarizeSession(
     file: relPath,
     name,
     title: buildTitle(name, firstUserMessage, isSubagent),
-    created: entryTimestamp(header) || stat.mtimeMs,
+    created: headerTime || stat.mtimeMs,
     modified: stat.mtimeMs,
     size: stat.size,
     cost,
     subagentCost: nestedCost,
+    usage: [...usageByModel.values()].filter((totals) => totals.cost > 0 || totals.messages > 0),
+    subagentRuns: runs,
     models,
     userMessages,
     assistantMessages,
@@ -93,6 +153,11 @@ export function summarizeSession(
     isSubagent,
     parentSession,
   };
+}
+
+/** Runs without a session file; only the parent's tool result records their cost. */
+export function orphanSubagentRuns(summary: SessionSummary, knownFiles: Set<string>): SubagentRun[] {
+  return summary.subagentRuns.filter((run) => !run.sessionFile || !knownFiles.has(run.sessionFile));
 }
 
 export function attachSubagentCosts(summaries: SessionSummary[]): SessionSummary[] {
@@ -110,7 +175,9 @@ export function attachSubagentCosts(summaries: SessionSummary[]): SessionSummary
     .map((summary) => ({
       ...summary,
       parentSession: summary.parentSession && knownFiles.has(summary.parentSession) ? summary.parentSession : undefined,
-      subagentCost: Math.max(childCostByParent.get(summary.file) ?? 0, summary.subagentCost),
+      subagentCost:
+        (childCostByParent.get(summary.file) ?? 0) +
+        orphanSubagentRuns(summary, knownFiles).reduce((sum, run) => sum + run.cost, 0),
     }))
     .sort((a, b) => b.modified - a.modified);
 }

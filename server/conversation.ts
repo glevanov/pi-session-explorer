@@ -220,12 +220,16 @@ export function collectSessionMetrics(entries: SessionEntry[]): {
   const tokens: Tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   const usageByModel = new Map<string, ModelUsage>();
   const thinkingLevels = new Set<string>();
+  const headerTime = entryTimestamp(entries.find((entry) => entry.type === "session"));
 
   for (const entry of entries) {
     if (entry.type === "thinking_level_change" && entry.thinkingLevel) {
       thinkingLevels.add(entry.thinkingLevel);
     }
     if (entry.type !== "message" || entry.message?.role !== "assistant") continue;
+    // Skip messages a fork copied from its parent.
+    const timestamp = entryTimestamp(entry);
+    if (timestamp > 0 && timestamp < headerTime) continue;
 
     const message = entry.message;
     const usage = message.usage ?? {};

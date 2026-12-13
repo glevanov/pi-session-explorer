@@ -26,9 +26,21 @@ export type RawMessage =
       stopReason?: string;
       errorMessage?: string;
     }
-  | { role: "toolResult"; toolCallId?: string; isError?: boolean; usage?: RawUsage }
+  | { role: "toolResult"; toolCallId?: string; isError?: boolean; usage?: RawUsage; details?: SubagentDetails }
   | { role: "bashExecution"; command?: string; output?: unknown }
   | { role: "custom"; display?: boolean; customType?: string; content?: MessageContent };
+
+export interface SubagentResult {
+  model?: string;
+  sessionFile?: string;
+  usage?: Omit<RawUsage, "cost"> & { cost?: number; turns?: number };
+}
+
+/** `completions` come from subagent wait calls. */
+export interface SubagentDetails {
+  results?: SubagentResult[];
+  completions?: { results?: SubagentResult[] }[];
+}
 
 interface BaseEntry {
   id?: string;

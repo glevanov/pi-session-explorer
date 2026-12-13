@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { SessionSummary } from "../shared/types.ts";
 
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const CACHE_FILE = path.join(
   process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"),
   "pi-session-explorer",

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { FolderInfo, SessionDetail, SessionSummary } from "../shared/types.ts";
+import type { FolderInfo, SessionDetail, SessionSummary, UsageRecord } from "../shared/types.ts";
 import { prettyPath } from "../shared/paths.ts";
 import {
   getCachedSummary,
@@ -18,7 +18,7 @@ import {
   readFirstLine,
   type SessionHeaderEntry,
 } from "./jsonl.ts";
-import { attachSubagentCosts, summarizeSession } from "./summarize.ts";
+import { attachSubagentCosts, orphanSubagentRuns, summarizeSession } from "./summarize.ts";
 
 export const SESSIONS_ROOT = path.resolve(
   process.env.PI_CODING_AGENT_SESSION_DIR ??
@@ -118,7 +118,7 @@ interface PendingSummary {
   cacheKey: string;
 }
 
-export async function listSessions(folderId: string): Promise<SessionSummary[]> {
+async function loadFolderSummaries(folderId: string): Promise<{ summaries: SessionSummary[]; cacheDirty: boolean }> {
   const folderAbs = resolveInRoot(folderId);
   const [files] = await Promise.all([listSessionFiles(folderAbs), loadSummaryCache(SESSIONS_ROOT)]);
   const summaries: (SessionSummary | undefined)[] = new Array(files.length);
@@ -161,9 +161,33 @@ export async function listSessions(folderId: string): Promise<SessionSummary[]> 
   if (pruneFolderCache(folderAbs, new Set(files))) {
     cacheDirty = true;
   }
-  if (cacheDirty) await saveSummaryCache(SESSIONS_ROOT);
 
-  return attachSubagentCosts(summaries.filter((summary): summary is SessionSummary => !!summary));
+  return { summaries: summaries.filter((summary): summary is SessionSummary => !!summary), cacheDirty };
+}
+
+export async function listSessions(folderId: string): Promise<SessionSummary[]> {
+  const { summaries, cacheDirty } = await loadFolderSummaries(folderId);
+  if (cacheDirty) await saveSummaryCache(SESSIONS_ROOT);
+  return attachSubagentCosts(summaries);
+}
+
+/** Usage of every session in one folder, or in all folders when `folderId` is empty. */
+export async function listUsage(folderId: string): Promise<UsageRecord[]> {
+  const folderIds = folderId ? [folderId] : (await listFolders()).map((folder) => folder.id);
+  const loaded = await mapLimit(folderIds, 4, loadFolderSummaries);
+  if (loaded.some((result) => result.cacheDirty)) await saveSummaryCache(SESSIONS_ROOT);
+
+  const records: UsageRecord[] = [];
+  for (const { summaries } of loaded) {
+    const knownFiles = new Set(summaries.map((summary) => summary.file));
+    for (const summary of summaries) {
+      records.push({ created: summary.created, subagent: summary.isSubagent, models: summary.usage });
+      for (const run of orphanSubagentRuns(summary, knownFiles)) {
+        records.push({ created: summary.created, subagent: true, models: [run] });
+      }
+    }
+  }
+  return records;
 }
 
 export async function getSession(relPath: string): Promise<SessionDetail> {

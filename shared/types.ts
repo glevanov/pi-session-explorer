@@ -17,12 +17,38 @@ export interface SessionSummary {
   cost: number;
   /** Cost of subagent runs, not included in `cost`. */
   subagentCost: number;
+  /** Excludes subagents and entries a fork copied from its parent. */
+  usage: ModelTotals[];
+  subagentRuns: SubagentRun[];
   models: string[];
   userMessages: number;
   assistantMessages: number;
   toolCalls: number;
   isSubagent: boolean;
   parentSession?: string;
+}
+
+export interface ModelTotals {
+  provider: string;
+  model: string;
+  cost: number;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  messages: number;
+}
+
+export interface SubagentRun extends ModelTotals {
+  /** Relative to the sessions root, like `SessionSummary.file`. */
+  sessionFile?: string;
+}
+
+/** A session, or a subagent run without a session file. */
+export interface UsageRecord {
+  created: number;
+  subagent: boolean;
+  models: ModelTotals[];
 }
 
 export interface ToolCallInfo {
