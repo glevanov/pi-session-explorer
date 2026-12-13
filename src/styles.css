@@ -28,6 +28,22 @@
   --danger-bg: rgb(210 15 57 / 0.08);
   --shadow: 0 1px 2px rgb(76 79 105 / 0.08), 0 4px 16px rgb(76 79 105 / 0.06);
   --radius: 10px;
+  /* Chart series: accents ordered for contrast; the last (overlay0) is shared by minor models. */
+  --series-0: #8839ef;
+  --series-1: #1e66f5;
+  --series-2: #fe640b;
+  --series-3: #40a02b;
+  --series-4: #ea76cb;
+  --series-5: #179299;
+  --series-6: #df8e1d;
+  --series-7: #d20f39;
+  --series-8: #04a5e5;
+  --series-9: #dd7878;
+  --series-10: #7287fd;
+  --series-11: #e64553;
+  --series-12: #209fb5;
+  --series-13: #dc8a78;
+  --series-14: #9ca0b0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +71,21 @@
     --danger: #f38ba8;
     --danger-bg: rgb(243 139 168 / 0.1);
     --shadow: 0 1px 2px rgb(17 17 27 / 0.4), 0 8px 24px rgb(17 17 27 / 0.3);
+    --series-0: #cba6f7;
+    --series-1: #89b4fa;
+    --series-2: #fab387;
+    --series-3: #a6e3a1;
+    --series-4: #f5c2e7;
+    --series-5: #94e2d5;
+    --series-6: #f9e2af;
+    --series-7: #f38ba8;
+    --series-8: #89dceb;
+    --series-9: #f2cdcd;
+    --series-10: #b4befe;
+    --series-11: #eba0ac;
+    --series-12: #74c7ec;
+    --series-13: #f5e0dc;
+    --series-14: #6c7086;
   }
 }
 
