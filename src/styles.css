@@ -26,8 +26,8 @@
   --warn-bg: rgb(223 142 29 / 0.1);
   --danger: #d20f39;
   --danger-bg: rgb(210 15 57 / 0.08);
-  --shadow: 0 1px 2px rgb(76 79 105 / 0.08), 0 4px 16px rgb(76 79 105 / 0.06);
-  --radius: 10px;
+  --shadow: 0 1px 3px rgb(76 79 105 / 0.08), 0 5px 20px rgb(76 79 105 / 0.06);
+  --radius: 13px;
   /* All 14 accents, ordered so neighbours contrast. Dashboard.tsx derives further shades. */
   --series-0: #8839ef;
   --series-1: #1e66f5;
@@ -69,7 +69,7 @@
     --warn-bg: rgb(249 226 175 / 0.08);
     --danger: #f38ba8;
     --danger-bg: rgb(243 139 168 / 0.1);
-    --shadow: 0 1px 2px rgb(17 17 27 / 0.4), 0 8px 24px rgb(17 17 27 / 0.3);
+    --shadow: 0 1px 3px rgb(17 17 27 / 0.4), 0 10px 30px rgb(17 17 27 / 0.3);
     --series-0: #cba6f7;
     --series-1: #89b4fa;
     --series-2: #fab387;
@@ -100,7 +100,7 @@ body,
 
 body {
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);

@@ -1,5 +1,5 @@
 .prose {
-  font-size: var(--prose-font-size, 14.5px);
+  font-size: var(--prose-font-size, 18px);
   line-height: 1.65;
   word-wrap: break-word;
   min-width: 0;
@@ -63,13 +63,13 @@
   font-family: var(--mono);
   font-size: 0.86em;
   padding: 0.12em 0.38em;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--prose-code-bg, var(--bg-code));
   border: 1px solid var(--border);
 }
 .prose pre {
-  padding: 12px 14px;
-  border-radius: 9px;
+  padding: 15px 18px;
+  border-radius: 11px;
   background: var(--prose-code-bg, var(--bg-code));
   border: 1px solid var(--border);
   overflow-x: auto;
@@ -79,11 +79,11 @@
   padding: 0;
   border: 0;
   background: var(--prose-code-bg, none);
-  font-size: 12.5px;
+  font-size: 16px;
 }
 .prose blockquote {
-  padding-left: 14px;
-  border-left: 3px solid var(--border-strong);
+  padding-left: 18px;
+  border-left: 4px solid var(--border-strong);
   color: var(--text-2);
 }
 .prose hr {
@@ -95,12 +95,12 @@
   border-collapse: collapse;
   display: block;
   overflow-x: auto;
-  font-size: 13px;
+  font-size: 16px;
 }
 .prose th,
 .prose td {
   border: 1px solid var(--border-strong);
-  padding: 5px 10px;
+  padding: 6px 13px;
   text-align: left;
 }
 .prose th {

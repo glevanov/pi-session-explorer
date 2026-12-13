@@ -36,7 +36,7 @@ export function FolderList(props: Props) {
       <nav class={styles.folderList}>
         <Show when={props.showAll}>
           <button class={[styles.folder, { [styles.active]: !props.selected }]} onClick={() => props.onSelect("")}>
-            <svg class={styles.folderIcon} viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <svg class={styles.folderIcon} viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
               <path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z" />
             </svg>
             <span class={styles.folderText}>
@@ -56,7 +56,7 @@ export function FolderList(props: Props) {
                 onClick={() => props.onSelect(folder().id)}
                 title={folder().path}
               >
-                <svg class={styles.folderIcon} viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <svg class={styles.folderIcon} viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
                   <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6a2 2 0 0 1 1.4.6L12 6h6.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" />
                 </svg>
                 <span class={styles.folderText}>

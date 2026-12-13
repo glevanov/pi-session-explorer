@@ -113,7 +113,7 @@ export function App() {
             </For>
           </nav>
           <button class={styles.iconBtn} title="Refresh" onClick={() => setRefreshVersion((n) => n + 1)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>

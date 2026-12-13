@@ -9,13 +9,13 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 18px 28px 14px;
+  gap: 15px;
+  padding: 23px 36px 18px;
   border-bottom: 1px solid var(--border);
 }
 .toolbar h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 23px;
   letter-spacing: -0.02em;
   font-weight: 650;
 }
@@ -23,22 +23,22 @@
 .period {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 .periodLabel {
-  min-width: 132px;
+  min-width: 165px;
   text-align: center;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .navBtn {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  font-size: 17px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 21px;
   line-height: 1;
   color: var(--text-2);
 }
@@ -54,10 +54,10 @@
 .content {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 28px 40px;
+  padding: 26px 36px 50px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   transition: opacity 0.15s;
 }
 .content.isLoading {
@@ -65,7 +65,7 @@
 }
 
 .panel {
-  padding: 14px 16px 16px;
+  padding: 18px 20px 20px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--bg-elev);
@@ -74,62 +74,62 @@
 .panelHeader {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 15px;
 }
 .panelHeader h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .empty {
-  padding: 24px;
+  padding: 30px;
   text-align: center;
 }
 
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 15px;
 }
-@media (max-width: 1000px) {
+@media (max-width: 1250px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .card {
-  padding: 12px 14px;
+  padding: 15px 18px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--bg-elev);
   box-shadow: var(--shadow);
 }
 .cardLabel {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-3);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 .cardValue {
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 650;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  margin: 2px 0;
+  margin: 3px 0;
 }
 .cardSub {
-  font-size: 11.5px;
+  font-size: 14px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 
 .chart {
   display: flex;
-  gap: 8px;
-  height: 240px;
-  font-size: 10.5px;
+  gap: 10px;
+  height: 300px;
+  font-size: 13px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -138,8 +138,8 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
-  padding-bottom: 18px;
-  min-width: 40px;
+  padding-bottom: 23px;
+  min-width: 50px;
 }
 .yAxis span {
   line-height: 0;
@@ -153,7 +153,7 @@
 }
 .grid {
   position: absolute;
-  inset: 0 0 18px;
+  inset: 0 0 23px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -178,18 +178,18 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 clamp(1px, 0.4vw, 8px);
-  border-radius: 4px 4px 0 0;
+  padding: 0 clamp(1px, 0.4vw, 10px);
+  border-radius: 5px 5px 0 0;
 }
 .column.hovered {
   background: var(--bg-hover);
 }
 .stack {
   flex: 1;
-  max-width: 56px;
+  max-width: 70px;
   display: flex;
   flex-direction: column-reverse;
-  border-radius: 3px 3px 0 0;
+  border-radius: 4px 4px 0 0;
   overflow: hidden;
 }
 .stack span {
@@ -198,7 +198,7 @@
 }
 .xAxis {
   display: flex;
-  height: 18px;
+  height: 23px;
   align-items: flex-end;
 }
 .xAxis span {
@@ -213,28 +213,28 @@
   position: absolute;
   top: 0;
   z-index: 2;
-  min-width: 180px;
-  max-width: 280px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  min-width: 225px;
+  max-width: 350px;
+  padding: 10px 13px;
+  border-radius: 10px;
   border: 1px solid var(--border-strong);
   background: var(--bg-elev);
   box-shadow: var(--shadow);
   color: var(--text);
-  font-size: 12px;
+  font-size: 15px;
   pointer-events: none;
 }
 .tooltipTitle {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4px;
+  gap: 15px;
+  margin-bottom: 5px;
   color: var(--text-2);
 }
 .tooltipRow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .tooltipName {
   flex: 1;
@@ -243,51 +243,51 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .swatch {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
 }
 
 .splits {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
+  gap: 36px;
 }
-@media (max-width: 1000px) {
+@media (max-width: 1250px) {
   .splits {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 .splitBar {
   display: flex;
-  height: 14px;
-  border-radius: 4px;
+  height: 18px;
+  border-radius: 5px;
   overflow: hidden;
   gap: 1px;
   background: var(--bg-hover);
 }
 .splitBar span {
-  min-width: 2px;
+  min-width: 3px;
 }
 .legend {
-  margin-top: 12px;
-  max-height: 260px;
+  margin-top: 15px;
+  max-height: 325px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 .legendItem {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .legendName {
   flex: 1;
@@ -296,42 +296,42 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 14px;
 }
 .legendShare {
-  min-width: 42px;
+  min-width: 52px;
   text-align: right;
   font-weight: 500;
 }
 
 .tableWrap {
   overflow-x: auto;
-  margin: 0 -16px -16px;
+  margin: 0 -20px -20px;
 }
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .table th,
 .table td {
-  padding: 6px 12px;
+  padding: 8px 15px;
   text-align: right;
   border-top: 1px solid var(--border);
 }
 .table th:first-child,
 .table td:first-child {
   text-align: left;
-  padding-left: 16px;
+  padding-left: 20px;
 }
 .table th:last-child,
 .table td:last-child {
-  padding-right: 16px;
+  padding-right: 20px;
 }
 .table th {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-3);
   text-transform: uppercase;
@@ -349,29 +349,29 @@
 .modelCell {
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: 340px;
+  gap: 10px;
+  max-width: 425px;
 }
 .modelName {
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 15px;
 }
 .provider {
-  font-size: 11px;
+  font-size: 14px;
   color: var(--text-3);
 }
 .costCell {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
 }
 .shareBar {
-  width: 48px;
-  height: 4px;
-  border-radius: 2px;
+  width: 60px;
+  height: 5px;
+  border-radius: 3px;
   background: var(--bg-hover);
   overflow: hidden;
 }
