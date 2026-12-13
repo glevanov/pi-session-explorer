@@ -14,6 +14,13 @@ pnpm build
 node dist/server.mjs        # http://localhost:5199 (override with --port or PORT)
 ```
 
+To build and install it as a local `pse` command (`~/.local/bin/pse`, assets in `~/.local/share/pi-session-explorer`):
+
+```sh
+pnpm install:bin
+pse                         # http://localhost:5199 (override with --port or PORT)
+```
+
 Formatted Markdown requires Chrome 146+ or Firefox 148+. Browsers without `Element.setHTML()` display Markdown as plain text.
 
 - Reads `~/.pi/agent/sessions` (honours `PI_CODING_AGENT_SESSION_DIR` / `PI_CODING_AGENT_DIR`).
