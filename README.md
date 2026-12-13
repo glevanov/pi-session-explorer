@@ -2,6 +2,12 @@
 
 A local, read-only web app for browsing [pi](https://github.com/earendil-works/pi) conversations and tracking token usage and cost by model.
 
+<p>
+  <a href="docs/screenshots/usage.jpg"><img src="docs/screenshots/usage.jpg" alt="Usage tab" width="32%"></a>
+  <a href="docs/screenshots/cost-split.jpg"><img src="docs/screenshots/cost-split.jpg" alt="Cost and token split by model" width="32%"></a>
+  <a href="docs/screenshots/session.jpg"><img src="docs/screenshots/session.jpg" alt="Session view" width="32%"></a>
+</p>
+
 ## Quick start
 
 You'll need Node.js and pnpm.
