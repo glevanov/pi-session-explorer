@@ -2,6 +2,11 @@
 
 A local, read-only web app for browsing [pi](https://github.com/earendil-works/pi) conversations and tracking token usage and cost by model.
 
+This needs Node.js and pnpm, because that's the way I like it.
+For a solution with more features, including a standalone app, have a look at https://github.com/Dwsy/pi-session-manager
+
+## Screenshots
+
 <p>
   <a href="docs/screenshots/usage.jpg"><img src="docs/screenshots/usage.jpg" alt="Usage tab" width="32%"></a>
   <a href="docs/screenshots/cost-split.jpg"><img src="docs/screenshots/cost-split.jpg" alt="Cost and token split by model" width="32%"></a>
@@ -9,8 +14,6 @@ A local, read-only web app for browsing [pi](https://github.com/earendil-works/p
 </p>
 
 ## Quick start
-
-You'll need Node.js and pnpm.
 
 ```sh
 # install project dependencies
