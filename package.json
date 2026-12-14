@@ -10,7 +10,7 @@
     "screenshots": "sh scripts/screenshots.sh",
     "build": "vite build && vite build --ssr server/index.ts && node -e \"require('node:fs').copyFileSync('LICENSE', 'dist/LICENSE')\"",
     "start": "node dist/server.mjs",
-    "install:bin": "sh scripts/install.sh",
+    "install:bin": "pnpm install && sh scripts/install.sh",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
