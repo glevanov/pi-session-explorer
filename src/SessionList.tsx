@@ -163,8 +163,9 @@ export function SessionList(props: Props) {
     },
   );
 
+  const isSelectedRendered = createMemo(() => rows().some((row) => row.session.file === props.selected));
   createEffect(
-    () => ({ selected: props.selected, count: rows().length }),
+    () => ({ selected: props.selected, rendered: isSelectedRendered() }),
     () => {
       listEl.querySelector(`.${styles.session}.${styles.active}`)?.scrollIntoView({ block: "nearest" });
     },

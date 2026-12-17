@@ -17,17 +17,23 @@ interface Props {
 export function Conversation(props: Props) {
   const [showTools, setShowTools] = createSignal(localStorage.getItem("showTools") === "1");
   let scrollEl: HTMLDivElement | undefined;
+  let followBottom = false;
 
   createEffect(
     () => showTools(),
     (show) => localStorage.setItem("showTools", show ? "1" : "0"),
   );
   createEffect(
-    () => props.detail?.summary.file,
-    () => {
-      scrollEl?.scrollTo({ top: 0 });
+    () => ({ file: props.detail?.summary.file, detail: props.detail }),
+    (next, previous) => {
+      if (next.file !== previous?.file) scrollEl?.scrollTo({ top: 0 });
+      // Wait a frame for the new messages' markdown to render.
+      else if (followBottom) requestAnimationFrame(() => scrollEl?.scrollTo({ top: scrollEl.scrollHeight }));
     },
   );
+  const onScroll = () => {
+    if (scrollEl) followBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 40;
+  };
 
   return (
     <Show when={!props.error} fallback={<div class={[shared.emptyState, shared.error]}>{props.error}</div>}>
@@ -43,7 +49,7 @@ export function Conversation(props: Props) {
       >
         {(detail) => (
           <div class={[styles.conversationWrap, { [styles.isLoading]: props.loading }]}>
-            <div class={styles.conversationScroll} ref={(el) => (scrollEl = el)}>
+            <div class={styles.conversationScroll} ref={(el) => (scrollEl = el)} onScroll={onScroll}>
               <SessionHeader detail={detail()} sessions={props.sessions} onOpen={props.onOpen} />
 
               <div class={styles.toolbar}>

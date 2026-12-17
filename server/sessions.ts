@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { FolderInfo, SessionDetail, SessionSummary, UsageRecord } from "../shared/types.ts";
 import { prettyPath } from "../shared/paths.ts";
+import { attachSubagentCosts, orphanSubagentRuns } from "../shared/subagents.ts";
 import {
   getCachedSummary,
   loadSummaryCache,
@@ -18,7 +19,7 @@ import {
   readFirstLine,
   type SessionHeaderEntry,
 } from "./jsonl.ts";
-import { attachSubagentCosts, orphanSubagentRuns, summarizeSession } from "./summarize.ts";
+import { summarizeSession } from "./summarize.ts";
 
 export const SESSIONS_ROOT = path.resolve(
   process.env.PI_CODING_AGENT_SESSION_DIR ??
@@ -26,8 +27,9 @@ export const SESSIONS_ROOT = path.resolve(
 );
 
 const SKIP_DIRS = new Set(["subagent-artifacts"]);
+const MAX_DEPTH = 4;
 
-function resolveInRoot(relPath: string): string {
+export function resolveInRoot(relPath: string): string {
   const absPath = path.resolve(SESSIONS_ROOT, relPath);
   if (!absPath.startsWith(SESSIONS_ROOT + path.sep)) throw new Error("Invalid path");
   return absPath;
@@ -65,7 +67,7 @@ async function listSessionFiles(folderAbs: string): Promise<string[]> {
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (depth < 4 && !SKIP_DIRS.has(entry.name)) {
+        if (depth < MAX_DEPTH && !SKIP_DIRS.has(entry.name)) {
           subdirs.push(walk(fullPath, depth + 1));
         }
       } else if (entry.isFile() && entry.name.endsWith(".jsonl")) {
@@ -78,6 +80,16 @@ async function listSessionFiles(folderAbs: string): Promise<string[]> {
 
   await walk(folderAbs, 0);
   return files;
+}
+
+/** Whether `listSessionFiles` would find this file, given its path relative to the folder. */
+export function isSessionFile(relPath: string): boolean {
+  const segments = relPath.split(path.sep);
+  return (
+    relPath.endsWith(".jsonl") &&
+    segments.length <= MAX_DEPTH + 1 &&
+    !segments.some((segment) => SKIP_DIRS.has(segment))
+  );
 }
 
 export async function listFolders(): Promise<FolderInfo[]> {
@@ -163,6 +175,22 @@ async function loadFolderSummaries(folderId: string): Promise<{ summaries: Sessi
   }
 
   return { summaries: summaries.filter((summary): summary is SessionSummary => !!summary), cacheDirty };
+}
+
+/** Summary without subagent costs attached, or undefined if the file is gone. */
+export async function readSessionSummary(absPath: string): Promise<SessionSummary | undefined> {
+  try {
+    const stat = await fs.stat(absPath);
+    const cacheKey = `${stat.mtimeMs}:${stat.size}`;
+    const cached = getCachedSummary(absPath, cacheKey);
+    if (cached) return cached;
+    const entries = parseSummaryLines(await fs.readFile(absPath, "utf8"));
+    const summary = summarizeSession(path.relative(SESSIONS_ROOT, absPath), entries, stat);
+    setCachedSummary(absPath, cacheKey, summary);
+    return summary;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function listSessions(folderId: string): Promise<SessionSummary[]> {

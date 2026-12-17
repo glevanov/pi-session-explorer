@@ -28,6 +28,12 @@ export interface SessionSummary {
   parentSession?: string;
 }
 
+/** A live change to a folder's sessions, keyed by `SessionSummary.file`. */
+export interface SessionsUpdate {
+  updated: SessionSummary[];
+  removed: string[];
+}
+
 export interface ModelTotals {
   provider: string;
   model: string;

@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ModelAliases, UsageResponse } from "../shared/types.ts";
 import { loadModelAliases } from "./modelAliases.ts";
 import { SESSIONS_ROOT, getSession, listFolders, listSessions, listUsage } from "./sessions.ts";
+import { watchFolder } from "./watch.ts";
 
 export function createApi() {
   const modelAliases = loadModelAliases();
@@ -29,6 +30,9 @@ async function handleApi(
       } satisfies UsageResponse;
     } else if (url.pathname === "/api/session") {
       body = await getSession(url.searchParams.get("file") ?? "");
+    } else if (url.pathname === "/api/watch") {
+      watchFolder(req, res, url.searchParams.get("folder") ?? "");
+      return true;
     } else {
       res.statusCode = 404;
       res.end("Not found");

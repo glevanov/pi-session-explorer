@@ -1,5 +1,7 @@
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { prettyPath } from "../shared/paths.ts";
+import { attachSubagentCosts } from "../shared/subagents.ts";
+import type { SessionSummary, SessionsUpdate } from "../shared/types.ts";
 import { api, createFetch } from "./api.ts";
 import { Conversation } from "./Conversation.tsx";
 import { Dashboard } from "./Dashboard.tsx";
@@ -45,6 +47,7 @@ const VIEWS: { view: View; label: string }[] = [
 export function App() {
   const [route, setRoute] = createSignal(readRoute());
   const [refreshVersion, setRefreshVersion] = createSignal(0);
+  const [sessionChangeVersion, setSessionChangeVersion] = createSignal(0);
 
   onSettled(() => {
     const onHashChange = () => setRoute(readRoute());
@@ -63,7 +66,19 @@ export function App() {
   const usageFolderId = () => (isUsage() ? (route().folder ?? "") : undefined);
   const sessionsReq = createFetch(() => (isUsage() ? undefined : activeFolderId()), api.sessions, refreshVersion);
   const usageReq = createFetch(usageFolderId, api.usage, refreshVersion);
-  const sessionReq = createFetch(() => route().session, api.session, refreshVersion);
+  const sessionReq = createFetch(() => route().session, api.session, refreshVersion, sessionChangeVersion);
+  const [folderSessions, setFolderSessions] = createSignal<SessionSummary[]>(() => sessionsReq().data ?? []);
+
+  const applySessionsUpdate = (update: SessionsUpdate) => {
+    const changedFiles = new Set([...update.removed, ...update.updated.map((summary) => summary.file)]);
+    setFolderSessions((sessions) =>
+      attachSubagentCosts([...sessions.filter((session) => !changedFiles.has(session.file)), ...update.updated]),
+    );
+    const openSession = route().session;
+    if (openSession && changedFiles.has(openSession)) setSessionChangeVersion((version) => version + 1);
+  };
+  const watchedFolder = createMemo(() => sessionsReq().key);
+  createEffect(watchedFolder, (folderId) => (folderId ? api.watch(folderId, applySessionsUpdate) : undefined));
 
   const activeFolder = createMemo(() => folderList().find((folder) => folder.id === activeFolderId()));
   const loadedFolder = createMemo(() => folderList().find((folder) => folder.id === sessionsReq().key));
@@ -78,7 +93,7 @@ export function App() {
   });
 
   const sessionsForActiveFolder = createMemo(() =>
-    sessionsReq().key === activeFolderId() ? (sessionsReq().data ?? []) : [],
+    sessionsReq().key === activeFolderId() ? folderSessions() : [],
   );
 
   // Switching back to a view restores where it was.
@@ -144,7 +159,7 @@ export function App() {
           <SessionList
             folder={activeFolder()}
             loadedFolder={loadedFolder()}
-            sessions={sessionsReq().data ?? []}
+            sessions={folderSessions()}
             loadState={sessionLoadState()}
             selected={route().session}
             onSelect={selectSession}
