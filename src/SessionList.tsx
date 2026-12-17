@@ -137,7 +137,6 @@ export function SessionList(props: Props) {
     () => props.loadedFolder?.id,
     () => {
       setQuery("");
-      listEl.scrollTop = 0;
     },
     { defer: true },
   );
@@ -146,13 +145,6 @@ export function SessionList(props: Props) {
     () => ({ folder: props.loadedFolder?.id, query: query(), subagents: showSubagents(), sort: sort() }),
     () => {
       setPageLimit(PAGE_SIZE);
-    },
-    { defer: true },
-  );
-
-  createEffect(
-    sort,
-    () => {
       listEl.scrollTop = 0;
     },
     { defer: true },
