@@ -69,7 +69,7 @@ function useKeyboardSessionNav(
 export function SessionList(props: Props) {
   const [query, setQuery] = createSignal("");
   const [showSubagents, setShowSubagents] = createSignal(false);
-  const [limit, setLimit] = createSignal(PAGE_SIZE);
+  const [pageLimit, setPageLimit] = createSignal(PAGE_SIZE);
   const [sort, setSort] = createSignal<Sort>(localStorage.getItem(SORT_KEY) === "cost" ? "cost" : "recent");
   let listEl!: HTMLDivElement;
 
@@ -110,6 +110,10 @@ export function SessionList(props: Props) {
     return sort() === "cost" ? visible.sort((a, b) => totalCostOf(b) - totalCostOf(a)) : visible;
   });
 
+  const selectedIndex = createMemo(() => filteredSessions().findIndex((session) => session.file === props.selected));
+  // Render past the loaded pages when the selected session is further down.
+  const limit = createMemo(() => Math.max(pageLimit(), selectedIndex() + PAGE_SIZE));
+
   const rows = createMemo<SessionListRow[]>(() => {
     let previousBucket = "";
     const groupByDay = sort() === "recent";
@@ -141,7 +145,7 @@ export function SessionList(props: Props) {
   createEffect(
     () => ({ folder: props.loadedFolder?.id, query: query(), subagents: showSubagents(), sort: sort() }),
     () => {
-      setLimit(PAGE_SIZE);
+      setPageLimit(PAGE_SIZE);
     },
     { defer: true },
   );
@@ -152,15 +156,6 @@ export function SessionList(props: Props) {
       listEl.scrollTop = 0;
     },
     { defer: true },
-  );
-
-  createEffect(
-    () => ({ selected: props.selected, list: filteredSessions() }),
-    ({ selected, list }) => {
-      if (!selected) return;
-      const index = list.findIndex((session) => session.file === selected);
-      if (index >= limit()) setLimit(index + PAGE_SIZE);
-    },
   );
 
   const isSelectedRendered = createMemo(() => rows().some((row) => row.session.file === props.selected));
@@ -176,7 +171,7 @@ export function SessionList(props: Props) {
   const onScroll = () => {
     const nearBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 400;
     if (limit() < filteredSessions().length && nearBottom) {
-      setLimit((current) => current + PAGE_SIZE);
+      setPageLimit(limit() + PAGE_SIZE);
     }
   };
 
