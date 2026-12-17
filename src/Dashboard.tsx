@@ -309,6 +309,9 @@ function Card(props: { label: string; value: string; sub: string[] }) {
 const GRID_LINES = [1, 0.75, 0.5, 0.25, 0];
 const MAX_X_LABELS = 14;
 const TOOLTIP_ROWS = 8;
+/** Layers below this share of the axis max are merged, so gaps don't outweigh them. */
+const MIN_LAYER_SHARE = 0.02;
+const OTHER_COLOR = "var(--border-strong)";
 
 function BarChart(props: {
   buckets: Bucket[];
@@ -330,6 +333,20 @@ function BarChart(props: {
       .filter(([, value]) => value > 0)
       .sort(([, left], [, right]) => right - left);
 
+  const layers = (bucket: Bucket) => {
+    const minimum = max() * MIN_LAYER_SHARE;
+    const all = segments(bucket).map(([key, value]) => ({ value, color: props.colorOf(key), isRest: false }));
+    const large = all.filter((layer) => layer.value >= minimum);
+    const small = all.filter((layer) => layer.value < minimum);
+    if (small.length === 0) return large;
+    const rest = {
+      value: small.reduce((sum, layer) => sum + layer.value, 0),
+      color: OTHER_COLOR,
+      isRest: true,
+    };
+    return [...large, rest];
+  };
+
   return (
     <div class={styles.chart} onMouseLeave={() => setHovered(undefined)}>
       <div class={styles.yAxis}>
@@ -347,8 +364,13 @@ function BarChart(props: {
                 onMouseEnter={() => setHovered(index())}
               >
                 <div class={styles.stack} style={{ height: `${(bucket.total / max()) * 100}%` }}>
-                  <For each={segments(bucket)}>
-                    {([key, value]) => <span style={{ "flex-grow": value, background: props.colorOf(key) }} />}
+                  <For each={layers(bucket)}>
+                    {(layer) => (
+                      <span
+                        class={{ [styles.rest]: layer.isRest }}
+                        style={{ "flex-grow": layer.value, background: layer.color }}
+                      />
+                    )}
                   </For>
                 </div>
               </div>
